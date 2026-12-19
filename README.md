@@ -1,5 +1,108 @@
-# z20-build
+# Jonsbo Z20: PSU on the floor
 
-My Jonsbo Z20 build: SFX PSU moved to the floor up front, 240 AIO on top, RTX 5070 FE.
+A 1:1 3D model of my mATX build that runs in the browser. I made it to check every clearance and
+every cable length before I moved a single screw. Then I built the thing for real.
 
-Interactive 1:1 3D model (runs in the browser): https://viking215.github.io/z20-build/
+**[▶ Open the 3D model](https://viking215.github.io/z20-build/)** · [Reddit thread](https://www.reddit.com/r/mffpc/comments/1yntvt8/heres_my_jonsbo_z20_layout_with_the_psu_on_the/)
+
+![The build in the model: Jonsbo ZB fans, 240 AIO on top, RTX 5070 FE](images/hero.png)
+
+## The idea
+
+In the Z20 the SFX PSU normally takes the front of the case. I stood it on the floor in the front
+corner instead. That frees the front for a 140 mm intake fan, so fresh air now comes in from the
+bottom **and** the front instead of the bottom only. A 240 AIO on top is stock for this case and
+has nothing to do with the move.
+
+![Airflow with the PSU on the floor](images/airflow.png)
+
+## What's inside
+
+| Part | Model |
+|---|---|
+| Case | Jonsbo Z20 (mATX), 370 × 186 × 295 mm |
+| CPU | AMD Ryzen 5 7600X |
+| Motherboard | MSI MAG B850M Mortar WiFi |
+| GPU | NVIDIA RTX 5070 Founders Edition |
+| Cooler | EK-Nucleus AIO CR240 Dark, radiator on top |
+| RAM | XPG Lancer Blade RGB DDR5, 2 sticks |
+| SSD | Kingston KC3000 1 TB |
+| PSU | Thermaltake Toughpower SFX 750 W, fan swapped to an ID-COOLING TF-9215-ARGB wired to the motherboard |
+| Fans | Jonsbo ZB-240 (top, exhaust through the radiator), ZB-120 (rear, exhaust), ZB-240BR (bottom, intake), be quiet! Light Wings 140 (front, intake) |
+
+## Things the model caught before my hands did
+
+- **The stock CPU 8-pin is too short** in this layout: the route needs about 535 mm, the cable is 400.
+  An EPS extension hides in the cable channel.
+- **Two 140 mm bottom fans block the USB 3.0 header.** They leave about 27 mm above the board, and the
+  19-pin plug with a bent cable needs 35 to 40. Either a 90° adapter or no front USB-A.
+  The 123 mm wide ZB-240BR doesn't have this problem.
+- **The PSU won't sit flush against the front panel.** There's about 10 mm left there, and the bottom
+  fans stop about 10 mm short of the rear wall. Two 140s fit between them with almost nothing to spare.
+- **RAM vs the top fan frame: about 1 mm** in the model. It fits in real life, which also tells you
+  how accurate the model is in that corner.
+- **JRGB1 on this board is 12 V.** Plug 5 V ARGB in there and it's gone. Use the JARGB_V2 headers.
+- The board has **no thermistor header**. JCI1 is the chassis intrusion switch, not a temperature input,
+  so the PSU fan runs on a CPU/GPU curve in Fan Control.
+
+## Playing with the model
+
+It's a single HTML file (three.js), nothing to install. Things you can do:
+
+- switch the PSU orientation: **A** with the modular sockets facing the glass (what I built) or **B** facing the mesh,
+  with cable lengths for both;
+- switch the fans: **current Jonsbo ZB** or **planned be quiet! Light Wings**;
+- show the airflow particles, the fan cables and the power cables;
+- hide any part (panels, board, RAM, GPU, AIO, each fan group, PSU) to look behind it.
+
+Controls: drag to orbit · wheel or pinch to zoom · Shift, right button or two fingers to pan · double-click to reset.
+
+## Fan wiring
+
+Six PWM devices on six headers, ARGB split so no header goes over its 3 A limit.
+
+![Fan wiring, current Jonsbo ZB set](images/wiring-jonsbo-zb.png)
+
+<details>
+<summary>Wiring for the planned be quiet! Light Wings set</summary>
+
+![Fan wiring, planned be quiet! set](images/wiring-be-quiet.png)
+
+</details>
+
+## Current vs planned fans
+
+I kept the Jonsbo ZB set. Light Wings stay in the model as an option.
+
+![Jonsbo ZB vs be quiet! Light Wings, overview](images/compare-overview.png)
+
+<details>
+<summary>More renders</summary>
+
+![Close-up](images/closeup.png)
+![Fans](images/fans.png)
+![Jonsbo ZB vs be quiet! Light Wings, close-up](images/compare-closeup.png)
+![Jonsbo ZB vs be quiet! Light Wings, fans](images/compare-fans.png)
+
+</details>
+
+## How accurate is it
+
+Everything is in millimetres at 1:1. Each number comes from one of four places: measured on my case,
+the manufacturer's spec, taken from photos, or an estimate. Expect about ±2 mm where it came from photos.
+Things nobody has measured yet: the exact fan mounting holes on the floor, the radiator bracket offset,
+the gap behind the motherboard tray (about 4 mm by photo) and the front I/O module.
+
+## Add your parts
+
+Running a different GPU, AIO or PSU in a Z20? Let's put it in the model and see if it fits.
+
+- **Not into code:** [open an issue](../../issues/new/choose) with the part name and its dimensions.
+- **Into code:** edit `index.html` and send a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the
+  coordinate system and where the GPU lives in the file.
+
+Measurements of the case itself are just as welcome, especially anything from the list above.
+
+## License
+
+[MIT](LICENSE). Use the model for your own build, fork it, break it.

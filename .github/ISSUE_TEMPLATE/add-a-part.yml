@@ -1,0 +1,55 @@
+name: Add a part
+description: Ask for a GPU, AIO, PSU or fan to be added to the model
+title: "Add part: "
+labels: ["new part"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what you want to see in the Z20 model. Dimensions in millimetres, please.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of part
+      options:
+        - GPU
+        - AIO / cooler
+        - PSU
+        - Fans
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Exact model
+      placeholder: brand, series and exact model name
+    validations:
+      required: true
+  - type: input
+    id: dims
+    attributes:
+      label: Dimensions, mm (length × height × thickness)
+      placeholder: 250 × 120 × 50
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where the dimensions come from
+      options:
+        - Measured myself
+        - Manufacturer spec
+        - From photos
+        - Estimate
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Spec page or photo link
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Power connector position, fan layout, whether it's in your Z20 already.
