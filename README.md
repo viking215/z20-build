@@ -25,7 +25,7 @@ has nothing to do with the move.
 | Motherboard | MSI MAG B850M Mortar WiFi |
 | GPU | NVIDIA RTX 5070 Founders Edition |
 | Cooler | EK-Nucleus AIO CR240 Dark, radiator on top |
-| RAM | XPG Lancer Blade RGB DDR5, 2 sticks |
+| RAM | XPG Lancer Blade RGB DDR5-6000 CL30, black, 2 sticks |
 | SSD | Kingston KC3000 1 TB |
 | PSU | Thermaltake Toughpower SFX 750 W, fan swapped to an ID-COOLING TF-9215-ARGB wired to the motherboard |
 | Fans | Jonsbo ZB-240 (top, exhaust through the radiator), ZB-120 (rear, exhaust), ZB-240BR (bottom, intake), be quiet! Light Wings 140 (front, intake) |
