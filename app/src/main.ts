@@ -1,7 +1,7 @@
 // Jonsbo Z20 build — 1:1 3D model. Entry: build the scene, wire the side panel, run the loop.
 import './style.css';
 import { Box3 } from 'three';
-import { scene, renderer, camera, camUpd, cam, reduce, modG, spins, updRGB, MODS } from './core/world';
+import { scene, renderer, camera, camUpd, cam, reduce, modG, spins, updRGB, rgbRings, MODS } from './core/world';
 import { initControls } from './core/controls';
 import { lang, switchLang, t } from './i18n';
 import { buildShell, caseG, filters } from './parts/shell';
@@ -175,5 +175,5 @@ function frame(now: number): void {
 camUpd();
 requestAnimationFrame(frame);
 
-// Test hook (used by the headless check; harmless for visitors).
-(window as unknown as { __z20: unknown }).__z20 = { THREE: { Box3 }, scene, state, DEFAULT, FAN_SETS, update, labelPos, clashG, partG, MODS, caseG, cam, renderer, cabG, pwrG, points };
+// Test hook (used by the headless check and the README renders; harmless for visitors).
+(window as unknown as { __z20: unknown }).__z20 = { THREE: { Box3 }, scene, state, DEFAULT, FAN_SETS, update, labelPos, clashG, partG, MODS, caseG, cam, renderer, cabG, pwrG, points, spins, rgbRings };
