@@ -32,7 +32,8 @@ has nothing to do with the move.
 
 ## Things the model caught before my hands did
 
-- **The stock CPU 8-pin is too short** in this layout: the route needs about 535 mm, the cable is 400.
+- **The stock CPU 8-pin is too short** in this layout: routed the way the manual shows (up the cable channel
+  by the mesh panel, then along the top edge of the tray) it needs about 625 mm, the cable is 400.
   An EPS extension hides in the cable channel.
 - **Two 140 mm bottom fans block the USB 3.0 header.** They leave about 27 mm above the board, and the
   19-pin plug with a bent cable needs 35 to 40. Either a 90° adapter or no front USB-A.
@@ -97,8 +98,10 @@ I kept the Jonsbo ZB set. Light Wings stay in the model as an option.
 
 ## How accurate is it
 
-Everything is in millimetres at 1:1. Each number comes from one of four places: measured on my case,
-the manufacturer's spec, taken from photos, or an estimate. Expect about ±2 mm where it came from photos.
+Everything is in millimetres at 1:1. Each number comes from one of five places: measured on my case,
+the manufacturer's spec, the drawings in the Jonsbo manual, photos, or an estimate. The sources say
+which is which. The case follows the manual's drawings view by view, and the motherboard sits on the
+hole pattern from the ATX spec. Expect about ±2 mm where a number came from photos or drawings.
 Things nobody has measured yet: the exact fan mounting holes on the floor, the radiator bracket offset,
 the gap behind the motherboard tray (about 4 mm by photo) and the front I/O module.
 
