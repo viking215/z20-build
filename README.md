@@ -47,13 +47,22 @@ has nothing to do with the move.
 
 ## Playing with the model
 
-It's a single HTML file (three.js), nothing to install. Things you can do:
+It opens in the browser, nothing to install. The page is one self-contained HTML file (three.js inside),
+built from the sources in [`app/`](app/). The side panel lets you:
 
-- switch the PSU orientation: **A** with the modular sockets facing the glass (what I built) or **B** facing the mesh,
-  with cable lengths for both;
-- switch the fans: **current Jonsbo ZB** or **planned be quiet! Light Wings**;
+- pick the **PSU layout**: my two floor layouts, **A** with the modular sockets facing the glass (what I built)
+  or **B** facing the mesh, or the stock mounts from the manual (ATX in positions P1 to P4, SFX upright, SFX on its side);
+- pick the **CPU cooler**: 240 AIO on top, a tower or a dual tower, with cooler and RAM height;
+- pick the **fans** slot by slot (top, rear, bottom, front), or one of my two sets: **current Jonsbo ZB** or **planned be quiet! Light Wings**;
+- pick the **graphics card** from the list or type in your own length, height and thickness, then choose the slot and the support bracket;
+- add a **2.5″ or 3.5″ drive** in one of the manual's mounts;
+- switch the **case colour**: black, black and orange, white and pink;
 - show the airflow particles, the fan cables and the power cables;
-- hide any part (panels, board, RAM, GPU, AIO, each fan group, PSU) to look behind it.
+- hide any part (panels, dust filters, board, RAM, GPU, cooler, each fan group, PSU) to look behind it.
+
+Under the model the page tells you what fits and what doesn't: clearances, cable lengths, fan wiring,
+and red zones where parts run into each other. Your choice is kept in the page address, so you can
+send a link to a configuration. English and Russian are both in there.
 
 Controls: drag to orbit · wheel or pinch to zoom · Shift, right button or two fingers to pan · double-click to reset.
 
@@ -98,8 +107,8 @@ the gap behind the motherboard tray (about 4 mm by photo) and the front I/O modu
 Running a different GPU, AIO or PSU in a Z20? Let's put it in the model and see if it fits.
 
 - **Not into code:** [open an issue](../../issues/new/choose) with the part name and its dimensions.
-- **Into code:** edit `index.html` and send a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the
-  coordinate system and where the GPU lives in the file.
+- **Into code:** the sources are in [`app/`](app/) (Vite + TypeScript). A graphics card is one line in a list.
+  [CONTRIBUTING.md](CONTRIBUTING.md) explains the coordinate system, where things are and how to build.
 
 Measurements of the case itself are just as welcome, especially anything from the list above.
 

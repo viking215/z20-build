@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jonsbo Z20 · 3D</title>
+  </head>
+  <body>
+    <h2 class="sr-only" data-t="srTitle"></h2>
+    <div id="app">
+      <main id="view">
+        <div id="w3d">
+          <canvas id="cv3d"></canvas>
+        </div>
+        <div class="legend">
+          <span><span style="color: #f5a524">■</span> PWM <span style="color: #b46cff">■</span> ARGB</span>
+          <span
+            ><span style="color: #39c5cf">■</span> 24-pin <span style="color: #ff6b5e">■</span> CPU <span style="color: #7bd66b">■</span> 12V-2x6
+            <span style="color: #d8d8d8">■</span> <span data-t="pwrAc"></span
+          ></span>
+          <span class="hint" data-t="hint"></span>
+        </div>
+        <div id="gpuNote" class="note"></div>
+        <div id="cfgNote" class="note"></div>
+        <div id="varNote" class="note"></div>
+        <div id="aioNote" class="note"></div>
+        <div id="fanNote" class="note"></div>
+        <div id="footer"></div>
+      </main>
+      <aside id="side">
+        <section id="secPsu"><h3 data-t="secPsu"></h3></section>
+        <section id="secCool"><h3 data-t="secCool"></h3></section>
+        <section id="secGpu"><h3 data-t="secGpu"></h3></section>
+        <section id="secDrive"><h3 data-t="secDrive"></h3></section>
+        <section id="secCase"><h3 data-t="secCase"></h3></section>
+        <section id="secShow">
+          <h3 data-t="secShow"></h3>
+          <!-- Groups: the heading's checkbox (.grpAll) switches every item of its group. -->
+          <div class="grp">
+            <h4><label><input type="checkbox" class="grpAll" checked /> <span data-t="grpOuter"></span></label></h4>
+            <div class="checks">
+              <label><input type="checkbox" id="shellChk" checked /> <span data-t="chkShell"></span></label>
+              <label><input type="checkbox" data-mod="glass" checked /> <span data-t="chkGlass"></span></label>
+              <label><input type="checkbox" data-mod="sideR" checked /> <span data-t="chkSideR"></span></label>
+              <label><input type="checkbox" id="filtChk" checked /> <span data-t="chkFilt"></span></label>
+              <label><input type="checkbox" data-mod="handle" checked /> <span data-t="chkHandle"></span></label>
+              <label><input type="checkbox" data-mod="feet" checked /> <span data-t="chkFeet"></span></label>
+            </div>
+          </div>
+          <div class="grp">
+            <h4><label><input type="checkbox" class="grpAll" checked /> <span data-t="grpInner"></span></label></h4>
+            <div class="checks">
+              <label><input type="checkbox" data-mod="frame" checked /> <span data-t="chkFrame"></span></label>
+              <label><input type="checkbox" data-mod="topBr" checked /> <span data-t="chkTopBr"></span></label>
+              <label><input type="checkbox" data-mod="psuBr" checked /> <span data-t="chkPsuBr"></span></label>
+              <label><input type="checkbox" data-mod="baffle" checked /> <span data-t="chkBaffle"></span></label>
+              <label><input type="checkbox" data-mod="pciPlate" checked /> <span data-t="chkPci"></span></label>
+              <label><input type="checkbox" data-mod="pciStrip" checked /> <span data-t="chkPciStrip"></span></label>
+              <label><input type="checkbox" data-mod="pciCov" checked /> <span data-t="chkPciCov"></span></label>
+              <label><input type="checkbox" data-mod="straps" checked /> <span data-t="chkStraps"></span></label>
+            </div>
+          </div>
+          <div class="grp">
+            <h4><label><input type="checkbox" class="grpAll" checked /> <span data-t="grpParts"></span></label></h4>
+            <div class="checks">
+              <label><input type="checkbox" data-mod="mb" checked /> <span data-t="chkMb"></span></label>
+              <label><input type="checkbox" data-mod="ram" checked /> <span data-t="chkRam"></span></label>
+              <label><input type="checkbox" data-mod="gpu" checked /> <span data-t="chkGpu"></span></label>
+              <label><input type="checkbox" data-mod="aio" checked /> <span data-t="chkAio"></span></label>
+              <label><input type="checkbox" data-mod="psu" checked /> <span data-t="chkPsu"></span></label>
+              <label><input type="checkbox" data-mod="drive" checked /> <span data-t="chkDrive"></span></label>
+            </div>
+          </div>
+          <div class="grp">
+            <h4><label><input type="checkbox" class="grpAll" checked /> <span data-t="grpFans"></span></label></h4>
+            <div class="checks">
+              <label><input type="checkbox" data-mod="fanT" checked /> <span data-t="chkFanT"></span></label>
+              <label><input type="checkbox" data-mod="fanR" checked /> <span data-t="chkFanR"></span></label>
+              <label><input type="checkbox" data-mod="fanF" checked /> <span data-t="chkFanF"></span></label>
+              <label><input type="checkbox" data-mod="fanB" checked /> <span data-t="chkFanB"></span></label>
+            </div>
+          </div>
+          <div class="grp">
+            <h4><label><input type="checkbox" class="grpAll" checked /> <span data-t="grpAids"></span></label></h4>
+            <div class="checks">
+              <label><input type="checkbox" id="cabChk" checked /> <span data-t="chkCab"></span></label>
+              <label><input type="checkbox" id="pwrChk" checked /> <span data-t="chkPwr"></span></label>
+              <label><input type="checkbox" id="flowChk" checked /> <span data-t="chkFlow"></span></label>
+              <label><input type="checkbox" id="lblChk" checked /> <span data-t="chkLbl"></span></label>
+            </div>
+          </div>
+          <div class="btns">
+            <button id="allBtn" type="button" class="btn" data-t="showAll"></button>
+            <button id="caseBtn" type="button" class="btn" data-t="caseOnly"></button>
+            <button id="langBtn" type="button" class="btn" data-t="lang"></button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
