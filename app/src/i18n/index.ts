@@ -6,6 +6,8 @@ export type { Key };
 
 const DICTS: Record<Lang, Dict> = { ru, en };
 
+/** English is the main language (the page is linked from English-speaking places); Russian comes with
+ *  ?lang=ru or the panel's button, which is remembered. The browser's language is not looked at. */
 function detect(): Lang {
   const q = new URLSearchParams(location.search).get('lang');
   if (q === 'ru' || q === 'en') return q;
@@ -15,7 +17,7 @@ function detect(): Lang {
   } catch {
     /* storage may be blocked */
   }
-  return navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+  return 'en';
 }
 
 export const lang: Lang = detect();

@@ -79,7 +79,7 @@ export const DEFAULT: State = {
   slot: 1,
   drive: 'none',
   gpuSup: 'none',
-  caseColor: 'orange',
+  caseColor: 'black', // the owner's case
   cL: 280,
   cH: 120,
   cT: 50,
