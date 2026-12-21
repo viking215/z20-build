@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { scene, renderer, modG, M, V, canvas2d, tint, tintTex } from '../core/world';
 import { REAR_GRILLE, buildRear } from './chassis/rear';
 import { PANEL_STUDS, STUD, PIN } from './chassis/tray';
-import { REAR_WALL, GLASS_T } from '../rules/wall';
+import { REAR_WALL, GLASS_T, GLASS_STUD } from '../rules/wall';
 import { FRAME_Z1, SHELL_END } from '../rules/glassFrame';
 import { FLOOR_SQ, floorCol, floorRow, FLOOR_GRID, FLOOR_SLOTS, SLOT_W, KEY_X, KEY_Z, FLOOR_HOLES, TIE_X, FLOOR_SCREWS, CORNER_SLITS, FEET, FOOT_D } from '../rules/floor';
 
@@ -256,9 +256,16 @@ export function buildShell(): void {
   };
   modG('sideR').add(rim(-Z, -Z + 0.01, tint('body', new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.7, metalness: 0.15, side: THREE.DoubleSide }))));
 
-  // Glass: 3 mm (rules/wall.ts GLASS_T), lies outside on the frame edges.
+  // Glass: 3 mm (rules/wall.ts GLASS_T), lies outside on the frame edges, hung on the four studs by its holes
+  // (GLASS_STUD; the thumb screws' heads cover them).
+  const shG = rr(X0, Y0, X1, Y1, 0.08);
+  for (const x of GLASS_STUD.xs) for (const y of GLASS_STUD.ys) {
+    const h = new THREE.Path();
+    h.absarc(x / 100 - 1.85, y / 100 + 0.15, GLASS_STUD.glassHole / 200, 0, Math.PI * 2, true);
+    shG.holes.push(h);
+  }
   const glass = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(sh, { depth: GT, bevelEnabled: false, curveSegments: 12 }),
+    new THREE.ExtrudeGeometry(shG, { depth: GT, bevelEnabled: false, curveSegments: 12 }),
     new THREE.MeshStandardMaterial({ color: 0x9fb4c8, transparent: true, opacity: 0.09, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
   );
   glass.position.z = Z - GT;
@@ -418,7 +425,7 @@ const MESH_D = 1.2, MESH_P = 2;
 /** Mesh panel screw holes (11.4, ±1 mm). */
 const MESH_SCREW_X = [14.3, 354.6], MESH_SCREW_Y = [14.4, 280.3];
 /** Glass thumb screw axes (cover glass rectified: the screw heads' base circles, ±1 mm; 11.6 holes agree within 1 mm). */
-const GLASS_SCREW_X = [13.0, 357.1], GLASS_SCREW_Y = [12.9, 281.2];
+const GLASS_SCREW_X = GLASS_STUD.xs, GLASS_SCREW_Y = GLASS_STUD.ys; // the screws go into the studs' ends
 
 /**
  * Knurled slotted thumb screw (11.5 / 11.6 insets) at (x, y) on the glass (side 1, out from z 186)

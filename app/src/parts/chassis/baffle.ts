@@ -8,8 +8,9 @@
 // - figs 1.2 and 11.2 (baffle pulled off along its screw axes): plate homography fitted to its 10 holes as
 //   measured in 11.6 (residuals ≤ 0.3 mm), outline mapped back to case mm. The three drawings agree within ±1 mm.
 import * as THREE from 'three';
-import { modG, M, tint } from '../../core/world';
-import { BAFFLE_Z, BAFFLE_T as T, FLOOR_TAB, TOP_PLATE, BAR, BOSS as GLASS_BOSS, THREAD_D } from '../../rules/baffle';
+import { modG, M, tint, clr } from '../../core/world';
+import { BAFFLE_Z, BAFFLE_T as T, FLOOR_TAB, TOP_PLATE, BOSS as GLASS_BOSS, STUD, THREAD_D, COL_R, COL_L, ROWS_R, ROWS_L, FOOT } from '../../rules/baffle';
+import { glassStud } from './stud';
 import { FIXED_TAB, FRONT_TAB } from '../../rules/topMount';
 
 const STEEL = 0x2b2c2f;
@@ -42,13 +43,8 @@ const OUTLINE: C3[] = [
   [322.5, 19, 1.5],
 ];
 
-/** Countersunk holes in two columns (11.6: drawn as double rings, outer 8.2–8.3, inner 4.5–5): front column R1…R5,
- *  rear column L1…L4 at the heights of R2…R5. R1, R2 and L1 take the top screws (drawn black in 1.2); the others
- *  are empty in every figure (purpose not given in the manual). */
-const COL_R = 348.1, COL_L = 321.9;
-const ROWS_R = [287.4, 274.3, 260.4, 237.3, 211.1], ROWS_L = [274.3, 260.4, 237.3, 211.1];
-/** Foot screw (11.6, rectified at z 181–182; 1.2 / 11.2 within 0.3). */
-const FOOT: P2 = [331.9, 9.8];
+// Countersunk holes and the foot screw: rules/baffle.ts COL_R, COL_L, ROWS_R, ROWS_L, FOOT. R1, R2 and L1 take the
+// top screws in 1.2, where bracket A is at P1; the rows under R1 are its P1…P4 (owner), a pair in its row.
 /** Countersink at the glass face / through hole, mm (drawn rings 8.2–8.3 and 4.5–5, ±1). */
 const CSK_D = 8, HOLE_D = 4;
 /** Clearance for the upper glass screw boss: Ø12.5 (1.2, 11.2: 13.1–13.4 to the outer edge of the drawn line),
@@ -96,6 +92,25 @@ function turned(prof: P2[], x: number, y: number, mat: THREE.Material): THREE.Me
   return m;
 }
 
+const screwG = new THREE.Group();
+const SCR = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.45, metalness: 0.4 }), REC = M(0x1a1b1d);
+
+/** The baffle's countersunk screws (11.3 inset: flat head, cross recess), heads flush with the plate; head Ø7.6,
+ *  shank Ø3: assumption (M3-size). Each [x, y, shank end z] (rules/psuMount.ts baffleScrews). */
+export function setBaffleScrews(pts: [number, number, number][]): void {
+  clr(screwG);
+  const zf = BAFFLE_Z + T;
+  for (const [x, y, z0] of pts) {
+    const prof: P2[] = z0 < BAFFLE_Z ? [[0, z0], [1.5, z0], [1.5, BAFFLE_Z]] : [[0, BAFFLE_Z], [1.5, BAFFLE_Z]];
+    screwG.add(turned([...prof, [3.8, zf], [0, zf]], x, y, SCR));
+    for (const [w, h] of [[3.2, 0.7], [0.7, 3.2]]) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(u(w), u(h), u(0.1)), REC);
+      c.position.set(u(x) - 1.85, u(y) + 0.15, u(zf + 0.05) - 0.93);
+      screwG.add(c);
+    }
+  }
+}
+
 export function buildBaffle(): void {
   const g = new THREE.Group();
   g.name = 'baffle';
@@ -108,22 +123,9 @@ export function buildBaffle(): void {
   g.add(plate);
   // Countersinks: cone from Ø8 at the glass face down to the Ø4 hole at the back face.
   for (const [x, y] of csk) g.add(turned([[HOLE_D / 2, BAFFLE_Z], [CSK_D / 2, zf]], x, y, cone));
-  // Countersunk screws in R1, R2, L1 and the foot (11.3 inset: flat head, cross recess), heads flush with the plate;
-  // head Ø7.6, shank Ø3: assumption (M3-size). R1 goes through the fixed upper plate behind it, R2 and L1 through the
-  // fixed bar, the foot screw through the floor tab, each 0.5 mm past the sheet (rules/baffle.ts).
-  const scr = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.45, metalness: 0.4 });
-  const rec = M(0x1a1b1d);
-  const top: P2[] = [[COL_R, ROWS_R[0]], [COL_R, ROWS_R[1]], [COL_L, ROWS_L[0]]];
-  const ends = [TOP_PLATE.z0, BAR.z0, BAR.z0, FLOOR_TAB.z0].map((z) => z - 0.5);
-  for (const [x, y, z0] of [...top, FOOT].map(([x, y], i) => [x, y, ends[i]])) {
-    const prof: P2[] = z0 < BAFFLE_Z ? [[0, z0], [1.5, z0], [1.5, BAFFLE_Z]] : [[0, BAFFLE_Z], [1.5, BAFFLE_Z]];
-    g.add(turned([...prof, [3.8, zf], [0, zf]], x, y, scr));
-    for (const [w, h] of [[3.2, 0.7], [0.7, 3.2]]) {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(u(w), u(h), u(0.1)), rec);
-      c.position.set(u(x) - 1.85, u(y) + 0.15, u(zf + 0.05) - 0.93);
-      g.add(c);
-    }
-  }
+  // Screws: set by the PSU mount (setBaffleScrews), in their own group so they go with the baffle.
+  screwG.name = 'baffleScrews';
+  g.add(screwG);
   // Fixed floor tab the foot screws into (1.2: a small tab bent up from the floor at the front glass corner; in
   // 11.6 it stays hidden behind the foot): x 324…338, top y 15, behind the plate (rules/baffle.ts FLOOR_TAB), its
   // hole at the foot screw drawn as the screw + 0.2 (the thread is not drawn). Size: assumption (not measurable).
@@ -145,21 +147,9 @@ export function buildBaffle(): void {
   const upper = sheet(outline, [circle(COL_R, ROWS_R[0], THREAD_D), circle(b.x, b.y, 2.5)], tp.z0, tp.z1 - tp.z0, steel);
   upper.name = 'baffleTopPlate';
   modG('frame').add(upper);
-  // Boss: Ø11.6 from the plate's glass face to 0.2 off the glass, Ø2.5 thread for the glass screw (assumption).
-  const boss = turned([[1.25, tp.z1], [br, tp.z1], [br, b.z1], [1.25, b.z1], [1.25, tp.z1]], b.x, b.y, steel);
-  boss.name = 'glassBoss';
-  modG('frame').add(boss);
-  // Fixed bar under it for R2 and L1 (rules/baffle.ts BAR), in the same plane: its top edge dips round the boss's
-  // lobe, 0.2 off it at the chords too (16 chords over less than a half turn: radius over cos(π / 32)).
-  const br2 = BAR, rn = (br + 0.2) / Math.cos(Math.PI / 32), nx = Math.sqrt(rn * rn - (b.y - br2.y1) ** 2), na = Math.atan2(br2.y1 - b.y, nx), notch: C3[] = [];
-  for (let i = 0; i <= 16; i++) {
-    const a = na - ((Math.PI + 2 * na) * i) / 16; // from the right end clockwise under the boss to the left end
-    notch.push([b.x + rn * Math.cos(a), b.y + rn * Math.sin(a), 0]);
-  }
-  const barOutline = rounded([[br2.x0, br2.y0, br2.r], [br2.x1, br2.y0, br2.r], [br2.x1, br2.y1, 0], ...notch, [br2.x0, br2.y1, br2.r]]);
-  const bar = sheet(barOutline, top.slice(1).map(([x, y]) => circle(x, y, THREAD_D)), br2.z0, br2.z1 - br2.z0, steel);
-  bar.name = 'baffleBar';
-  modG('frame').add(bar);
+  // Upper front glass stud on the plate, through the baffle's Ø12.5 hole and the glass (chassis/stud.ts; the owner's
+  // photo shows the plate and the stud in that hole, no wide boss).
+  modG('frame').add(glassStud(STUD.x, STUD.y, tp.z1, 'glassStudFrontUp'));
   // Tab the bracket's front screw goes into (rules/topMount.ts FIXED_TAB) and the jog joining it to the upper plate:
   // a 1 mm web across x at the tab's front end, from the tab's mesh-side face to the plate's.
   const fx = FIXED_TAB;

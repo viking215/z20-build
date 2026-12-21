@@ -3,7 +3,7 @@
 // parts/aio.ts and parts/fanSet.ts place the radiator and the fans with it.
 import { BAFFLE, BAFFLE_Z } from './baffle';
 import type { Box } from './geom';
-import { REAR_WALL, GLASS_Z } from './wall';
+import { REAR_WALL, GLASS_Z, GLASS_STUD } from './wall';
 import type { State } from '../config/state';
 
 /** Plate, 1 mm steel. Top 292: the line drawn 1.1 mm under the shell's inner face in the straight side views (figs
@@ -27,9 +27,11 @@ export const TAB_Z = 2.2, LIP_Z = Math.round((GLASS_Z - 0.2) * 10) / 10, STEEL =
 export const LIP_X1 = 311;
 /** Plate's front edge (fig 1.4.3, ±1). */
 export const PLATE_X1 = 317;
-/** Rear-top glass screw boss: on the glass screw axis (shell.ts 13.0, 281.2), Ø11.6 drawn in front of the lip (fig
- *  10.1, ±0.5); the lip's hole for it 0.2 round it. The boss itself is not drawn: no figure shows what carries it. */
-export const LIP_BOSS = { x: 13, y: 281.2, d: 11.6, hole: 11.6 + 2 * 0.2 } as const;
+/** Rear-top glass stud, on the bracket's lip (owner, 21.12.2026: three studs are on the frame, one on the radiator
+ *  bracket; it comes out with the bracket): on the glass screw axis (shell.ts 13.0, 281.2), in a pressed ring Ø10.4
+ *  0.4 deep like the rear-bottom one (photo Ø10.5; fig 10.1 draws a ring Ø11.6 there, ±0.5); the stud itself:
+ *  rules/wall.ts GLASS_STUD. */
+export const LIP_BOSS = { x: 13, y: 281.2, dimple: 10.4, dimDepth: 0.4, d: GLASS_STUD.d, hole: GLASS_STUD.hole, z1: GLASS_STUD.z1 } as const;
 
 /** Pan-head screw head used for the bracket's own screws (front tab, tray tab): Ø6.9 (fig 10.1 ring round the front
  *  screw, ±0.5), 1.2 high (assumption), the cross recess drawn as a 0.05 mark on it (topBracket.ts); shank Ø3 (M3

@@ -6,6 +6,7 @@
 // pulled out, planes rectified with the fitted camera at 4×) ±1 mm unless noted; the slot field, the tabs and the
 // screws: rules/topMount.ts. Everything stays inside the shell (inner faces y 293, R6 corner) with ≥ 0.2 mm gaps.
 import * as THREE from 'three';
+import { glassStud } from './stud';
 import { modG, V, tint } from '../../core/world';
 import {
   PLATE, LIP_Y, BEND, TAB_Z, LIP_Z, STEEL, SLOT_W, SLOT_X, ROWS, LIP_X1, PLATE_X1, LIP_BOSS, LIP_TAB, FRONT_TAB, FRONT_NECK_Z, TRAY_TAB,
@@ -175,8 +176,15 @@ export function buildTopBracket(): void {
   const lip = poly([[lt.x0, seam], [leg, seam], [leg, cham], [leg + LIP_Y - cham, LIP_Y], [LIP_X1, LIP_Y], [LIP_X1, y1], [lt.x1, y1], [lt.x1, lt.y1], [BEND.x, lt.y1]]);
   lip.absarc(BEND.x * k, BEND.y * k, lt.r * k, Math.PI / 2, Math.PI, false);
   lip.lineTo(lt.x0 * k, seam * k);
-  lip.holes.push(circ(LIP_BOSS.x, LIP_BOSS.y, LIP_BOSS.hole));
+  lip.holes.push(circ(LIP_BOSS.x, LIP_BOSS.y, LIP_BOSS.dimple));
   add(lip, STEEL).position.set(-1.85, 0.15, lz * k - 0.93);
+  // Rear-top glass stud on the lip (rules/topMount.ts LIP_BOSS): the pressed ring's floor in the lip's hole and the
+  // stud standing in it, out through the glass; it comes out with the bracket.
+  const lb = LIP_BOSS, dz = LIP_Z - lb.dimDepth;
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry((lb.dimple / 2) * k, (lb.dimple / 2) * k, (dz - lz - 0.1) * k, 32), mat);
+  floor.rotation.x = Math.PI / 2;
+  floor.position.set(lb.x * k - 1.85, lb.y * k + 0.15, ((dz + lz + 0.1) / 2) * k - 0.93);
+  g.add(floor, glassStud(lb.x, lb.y, dz, 'glassStudRearUp'));
 
   // Front tab in (x, y), parallel to the glass behind the baffle (rules/topMount.ts FRONT_TAB), and its screw from
   // the glass side: head on the tab, shank through the case's fixed tab behind it and 1 mm past.

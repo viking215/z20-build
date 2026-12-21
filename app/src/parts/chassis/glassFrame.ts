@@ -3,6 +3,7 @@
 // lower front thumb screw; the rear post up the opening's rear edge (owner photos, figs 10.1, 1.3.3, 4; dimensions and
 // sources in rules/glassFrame.ts).
 import * as THREE from 'three';
+import { glassStud } from './stud';
 import { modG, M, tint } from '../../core/world';
 import {
   MAIN, JOG_XZ, DEEP, TAB_GAP, FOOT_SCREW, RIM_Y, FRAME_Z0, FRAME_Z1, FRAME_T, DEEP_Z0, DEEP_Z1, BOSS, BOSS_F, SCREW, SCREW_UP, POST_OUT, WALL_FLANGE, WALL_EDGE, ring,
@@ -59,12 +60,15 @@ export function buildGlassFrame(): void {
     const holes = !TAB_GAP && i === 0 ? [ring(FOOT_SCREW.x, FOOT_SCREW.y, FOOT_SCREW.hole / 2, N)] : [];
     g.add(sheet(o, holes, DEEP_Z0, steel, i === DEEP.length - 1 ? 'glassGussetFront' : 'glassRimDeep'));
   });
-  // Rear boss: dimple and nut in the sheet's hole (its wall the same n-gon), blind threaded hole.
+  // Rear glass stud: the sheet's pressed ring (a dimple in its hole, the wall the same n-gon) and the stud standing in
+  // it, out through the glass (chassis/stud.ts).
   const b = BOSS, z0 = FRAME_Z0 + 0.1;
-  g.add(turned([[0, z0], [b.dimple / 2, z0], [b.dimple / 2, b.dimZ], [b.d / 2, b.dimZ], [b.d / 2, b.z1], [b.hole / 2, b.z1], [b.hole / 2, b.holeZ], [0, b.holeZ]], b.x, b.y, M(0x323438), 'glassBossRearLow'));
-  // Front boss: conical seat out of the plate, standoff up through the baffle's notch, blind threaded hole.
+  g.add(turned([[0, z0], [b.dimple / 2, z0], [b.dimple / 2, b.dimZ], [0, b.dimZ]], b.x, b.y, steel, 'glassBossRearLow'));
+  g.add(glassStud(b.x, b.y, b.dimZ, 'glassStudRearLow'));
+  // Front glass stud: conical seat out of the plate, the stud up through the baffle's notch and the glass.
   const f = BOSS_F;
-  g.add(turned([[0, f.z0], [f.seat / 2, f.z0], [f.seat / 2, DEEP_Z1], [f.d / 2, f.seatZ], [f.d / 2, f.z1], [f.hole / 2, f.z1], [f.hole / 2, f.z1 - f.holeL], [0, f.z1 - f.holeL]], f.x, f.y, M(0x323438), 'glassBossFrontLow'));
+  g.add(turned([[0, f.z0], [f.seat / 2, f.z0], [f.seat / 2, DEEP_Z1], [f.d / 2, f.seatZ], [0, f.seatZ]], f.x, f.y, steel, 'glassBossFrontLow'));
+  g.add(glassStud(f.x, f.y, f.seatZ, 'glassStudFrontLow'));
   // Phillips screws of the PCI strip's flange, in the rear gusset and in the post's lower end: countersunk heads 0.1
   // under the sheet's face (the hole's rim shows as a ring), cross. They come out with the strip (its group).
   const zh = FRAME_Z1 - 0.1, rec = M(0x101113), sg = modG('pciStrip');

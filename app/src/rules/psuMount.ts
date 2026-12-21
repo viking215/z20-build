@@ -6,7 +6,7 @@ import type { State, Pos } from '../config/state';
 import type { Box } from './geom';
 import { RAD, RAD_X0, RAD_BOX } from './topMount';
 import { BOARD } from './board';
-import { BAFFLE_Z, BAFFLE_T } from './baffle';
+import { BAFFLE_Z, BAFFLE_T, COL_R, COL_L, ROWS_R, ROWS_L, FOOT, TOP_PLATE, FLOOR_TAB } from './baffle';
 
 export type P2 = [number, number];
 export type Pt3 = [number, number, number];
@@ -375,6 +375,18 @@ export function bracketA(pos: Pos): { plates: Plate[]; studs: Stud[]; lockHoles:
     lockHoles: lock.map((x): Pt3 => [x, py, z0]),
     tabHoles: tab.holes.map((x): Pt3 => [x, T + tab.hy, z1]),
   };
+}
+
+/** The baffle's screws (rules/baffle.ts), each [x, y, shank end z]: R1 into the upper plate and the foot into the
+ *  floor tab, always (owner, 21.12.2026: without the PSU bracket the baffle holds by these two); with bracket A in
+ *  (ATX, SFXV) the pair at its row into its glass tab (at P1: R2 / L1). Shanks 0.5 past the sheet they thread into. */
+export function baffleScrews(s: Pick<State, 'psu' | 'pos'>): Pt3[] {
+  const tab = s.psu === 'ATX' || s.psu === 'SFXV' ? bracketA(s.pos).plates[3].at - 0.5 : null;
+  const row = ROWS_L[(['P1', 'P2', 'P3', 'P4'] as Pos[]).indexOf(s.pos)];
+  const pts: Pt3[] = [[COL_R, ROWS_R[0], TOP_PLATE.z0 - 0.5]];
+  if (tab !== null) for (const x of [COL_R, COL_L]) pts.push([x, row, tab]);
+  pts.push([FOOT[0], FOOT[1], FLOOR_TAB.z0 - 0.5]);
+  return pts;
 }
 
 /** SFX12V 2.0 fig 10 holes in both orientations (6 / 119 along, 6 / 31.75 / 57.5 across): the six holes of S round

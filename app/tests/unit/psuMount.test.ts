@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
+  baffleScrews,
   psuGeom, psuTop, psuHoles, psuSockets, psuCableZone, cableNeed, psuFanFace, acInlet, inletEars, psuScrews, skipsScrew, rearUV, bracketA, adapterS,
   stockRoutes, plateBox, inPoly, polyDist, mountBoxes, inletCover, INLET_TOL, BR, S_WINDOW, SFX_S_HOLES, BAY_STEEL, WEB, WEB_BOXES, webZ,
   webProfile, BAFFLE, RAIL_GAP, FRONT_X, RAIL_Z, RAIL_T, RAIL_FACE, LOBES, LOBE_D, ENTRY_D, SLOT_NECK, P_HOLE_Y, P_HOLE_D, SFX_Y, EAR_Y,
@@ -10,6 +11,7 @@ import {
 } from '../../src/rules/psuMount';
 import { overlap, depth, dualBoxes, dualParts, DUAL, GLASS_Z, FLOOR, type Box } from '../../src/rules/geom';
 import { OWNER, type Pos } from '../../src/config/state';
+import { COL_R, COL_L, ROWS_R, ROWS_L, FOOT, TOP_PLATE, FLOOR_TAB, BAFFLE_Z } from '../../src/rules/baffle';
 
 const POS: Pos[] = ['P1', 'P2', 'P3', 'P4'];
 const LENS = [130, 140, 150, 160, 170, 180];
@@ -512,5 +514,29 @@ describe('stock cable routes', () => {
       expect(r.ac.pts[r.ac.pts.length - 1][2]).toBe(g.z0);
       for (const k of ['p24', 'cpu', 'v12'] as const) expect(r[k].pts[0][2]).toBeGreaterThan(g.z1);
     }
+  });
+});
+
+describe('baffle screws into bracket A (owner, 21.12.2026: the screws under the top one hold the PSU bracket, P1…P4)', () => {
+  const POS: Pos[] = ['P1', 'P2', 'P3', 'P4'];
+  it('the baffle\'s rows under R1 are the tab\'s rows at P1…P4, its columns the tab\'s holes', () => {
+    POS.forEach((pos, i) => {
+      const h = bracketA(pos).tabHoles;
+      for (const p of h) expect(Math.abs(p[1] - ROWS_L[i])).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(h[0][0] - COL_L)).toBeLessThanOrEqual(0.9);
+      expect(Math.abs(h[1][0] - COL_R)).toBeLessThanOrEqual(0.9);
+      expect(ROWS_R[i + 1]).toBe(ROWS_L[i]);
+    });
+  });
+  it('R1 and the foot always (owner: two screws without the bracket); the pair at the bracket\'s row into its tab', () => {
+    const tab = (pos: Pos) => bracketA(pos).plates[3].at - 0.5;
+    const fixed = [[COL_R, ROWS_R[0], TOP_PLATE.z0 - 0.5], [FOOT[0], FOOT[1], FLOOR_TAB.z0 - 0.5]];
+    for (const psu of ['A', 'B', 'SFXS'] as const) expect(baffleScrews({ psu, pos: 'P2' })).toEqual(fixed);
+    for (const psu of ['ATX', 'SFXV'] as const)
+      POS.forEach((pos, i) => {
+        const s = baffleScrews({ psu, pos });
+        expect(s).toEqual([fixed[0], [COL_R, ROWS_L[i], tab(pos)], [COL_L, ROWS_L[i], tab(pos)], fixed[1]]);
+        expect(tab(pos)).toBeLessThan(BAFFLE_Z); // through the plate into the tab behind it
+      });
   });
 });

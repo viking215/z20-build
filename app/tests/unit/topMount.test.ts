@@ -140,9 +140,11 @@ describe('front end behind the baffle', () => {
   it('the radiator stays behind the lip end in every layout, under the tab', () => {
     for (const L of LAYOUTS) expect(RAD_X0[L] + RAD.len).toBeLessThanOrEqual(LIP_X1);
   });
-  it("the rear glass screw boss's hole sits inside the lip, 0.2 round the boss", () => {
-    expect(LIP_BOSS.hole - LIP_BOSS.d).toBeCloseTo(2 * GAP);
-    const r = LIP_BOSS.hole / 2;
+  it("the rear-top glass stud stands on the lip in its pressed ring, out by the glass thickness (owner)", () => {
+    expect(LIP_BOSS.z1 - LIP_Z).toBeCloseTo(3);
+    expect(LIP_BOSS.dimDepth).toBeLessThan(STEEL);
+    expect(LIP_BOSS.d).toBeLessThan(LIP_BOSS.dimple);
+    const r = LIP_BOSS.dimple / 2;
     expect(LIP_BOSS.x - r).toBeGreaterThanOrEqual(BEND.x - BEND.r0 + 3);
     expect(LIP_BOSS.y + r).toBeLessThanOrEqual(PLATE.y0 - 3); // 3 mm of steel up to the plate
     // above the rear chamfer (x 4, y 265.3) → (26.4, LIP_Y)

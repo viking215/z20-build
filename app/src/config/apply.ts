@@ -17,6 +17,8 @@ import { buildDrive } from '../parts/drives';
 import { setRamH } from '../parts/ram';
 import { topVelcro } from '../parts/board';
 import { setSlotCovers } from '../parts/chassis/rear';
+import { setBaffleScrews } from '../parts/chassis/baffle';
+import { baffleScrews } from '../rules/psuMount';
 import { PHIDE, setGpuFlow, setCoolerFlow, updParticles, setRearIntake } from '../sim/particles';
 import { lblEls, labelPos, labelsState, lblMod, LBL } from '../ui/labels';
 import { notes, rows, frontHint, custBox, topSel, setSel, coolH } from '../ui/panel';
@@ -264,6 +266,7 @@ export function update(): void {
   pwrB.visible = psu === 'B';
   PHIDE.psu = stock;
   buildStockPsu();
+  setBaffleScrews(baffleScrews(state)); // the pair at bracket A's row screws into its tab (owner)
   const mode = t(('m' + psu) as Key).split(' (')[0];
   const fanSide = t(state.psuFan === 'out' ? 'fanOut' : 'fanIn');
   const psuLbl = lblEls[LBL.psu];

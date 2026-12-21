@@ -13,7 +13,7 @@
 //   baffle's foot screw goes in (the floor tab of chassis/baffle.ts stands there).
 import type { Box } from './geom';
 import { GLASS_Z } from './geom';
-import { REAR_WALL } from './wall';
+import { REAR_WALL, GLASS_STUD } from './wall';
 import { BAFFLE_Z } from './baffle';
 
 /** Gap between parts that do not touch, mm. */
@@ -64,7 +64,7 @@ export const SCREW_UP = { x: SCREW.x, y: 100.9, d: SCREW.d } as const;
  * Ø10.4 (10.1: ring 10.8 to the line's outer edge; photo 10.7…11.4), 0.4 deep (assumption); nut Ø5.8 (10.1 5.8,
  * photo 5.0) up to 0.2 off the glass; threaded hole Ø2.3 (10.1 1.9…2.3), blind (assumption).
  */
-export const BOSS = { x: 13.0, y: 12.9, dimple: 10.4, dimZ: FRAME_Z1 - 0.4, d: 5.8, z1: FRAME_Z1, hole: 2.3, holeZ: FRAME_Z0 + 0.3 } as const;
+export const BOSS = { x: 13.0, y: 12.9, dimple: 10.4, dimZ: FRAME_Z1 - 0.4, d: GLASS_STUD.d, z1: GLASS_STUD.z1 } as const; // d, z1: the stud (rules/wall.ts GLASS_STUD)
 /** Joggle (assumption: the rim has to get from in front of the fans to behind the baffle's foot, x ≥ 322.5): 45°, as
  *  long along x as the step in z (1.2 mm with the baffle flush with the frame), ending 0.2 before the foot. */
 export const JOG = { x0: Math.round((322.3 - (FRAME_Z1 - DEEP_Z1)) * 10) / 10, x1: 322.3 } as const;
@@ -90,7 +90,7 @@ export const FRONT = { x1: 368 - GAP, top: 20, r: 6 - GAP, cx: 362, cy: 8, chamX
  *  photo 2 shows a ring about Ø9.5 (±1) round the nut, 10.1 draws a ring Ø10.3 there; Ø9.2 at the plate, coning in to
  *  the standoff 0.7 up (assumption); 0.3 inside the notch's edges in plan (tests). */
 export const BOSS_F = {
-  x: 357.1, y: 12.9, d: 5.8, hole: 2.3, z0: DEEP_Z1 - 0.3, z1: GLASS_Z - GAP, holeL: 1.5, seat: 9.2, seatZ: DEEP_Z1 + 0.7,
+  x: 357.1, y: 12.9, d: GLASS_STUD.d, z0: DEEP_Z1 - 0.3, z1: GLASS_STUD.z1, seat: 9.2, seatZ: DEEP_Z1 + 0.7,
 } as const;
 
 type P2 = [number, number];

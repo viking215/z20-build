@@ -4,6 +4,7 @@ import {
   FOOT_SCREW, FRONT, BOSS_F, MAIN, JOG_XZ, DEEP, deepOutlines, frameBoxes, FRAME_BOXES, frameHits, arc, ring, WALL_FLANGE, WALL_EDGE, POST, POST_OUT, SCREW_UP,
 } from '../../src/rules/glassFrame';
 import { overlap, BOT, GLASS_Z, DRIVE, supportBoxes, type Box } from '../../src/rules/geom';
+import { GLASS_STUD, GLASS_T } from '../../src/rules/wall';
 import { FEET } from '../../src/rules/floor';
 import { U_BOXES } from '../../src/rules/hddPlate';
 
@@ -99,21 +100,24 @@ describe('rear gusset: chamfer, screw and boss (photo 1, 10.1)', () => {
     expect(dEdge([BOSS.x, BOSS.y], MAIN) - BOSS.dimple / 2).toBeGreaterThanOrEqual(GAP);
     expect(Math.hypot(SCREW.x - BOSS.x, SCREW.y - BOSS.y) - (SCREW.d + BOSS.dimple) / 2).toBeGreaterThanOrEqual(GAP);
   });
-  it('boss on the glass screw axis (parts/shell.ts GLASS_SCREW_X[0], _Y[0]): nut up to 0.2 off the glass, in its dimple', () => {
+  it('glass stud on the glass screw axis, in its pressed ring: out of the frame\'s face by the glass thickness (owner)', () => {
+    expect([BOSS.x, BOSS.y]).toEqual([GLASS_STUD.xs[0], GLASS_STUD.ys[0]]);
     expect([BOSS.x, BOSS.y]).toEqual([13.0, 12.9]);
-    expect(GLASS_Z - BOSS.z1).toBeCloseTo(GAP);
-    expect(BOSS.dimZ).toBeLessThan(BOSS.z1);
+    expect(BOSS.z1 - FRAME_Z1).toBeCloseTo(GLASS_T); // 3 mm: as thick as the glass
+    expect(GLASS_Z + GLASS_T - BOSS.z1).toBeCloseTo(GAP); // 0.2 under the thumb screw's head
+    expect(BOSS.dimZ).toBeLessThan(FRAME_Z1);
     expect(BOSS.dimZ).toBeGreaterThan(FRAME_Z0);
-    expect(BOSS.hole).toBeLessThan(BOSS.d);
+    expect(GLASS_STUD.hole).toBeLessThan(BOSS.d);
     expect(BOSS.d).toBeLessThan(BOSS.dimple);
-    expect(BOSS.holeZ).toBeGreaterThan(FRAME_Z0);
+    expect(GLASS_STUD.glassHole - GLASS_STUD.d).toBeGreaterThanOrEqual(2 * GAP); // the glass's hole clears the stud
+    expect(GLASS_STUD.glassHole).toBeLessThan(10); // under the thumb screw's Ø10 head
   });
 });
 
 describe('front gusset behind the baffle (photo 2, 10.1)', () => {
-  it('front boss on the glass screw axis (GLASS_SCREW_X[1], _Y[0]), up to 0.2 off the glass, through the notch', () => {
+  it('front glass stud on the glass screw axis (GLASS_SCREW_X[1], _Y[0]), through the notch and the glass', () => {
     expect([BOSS_F.x, BOSS_F.y]).toEqual([357.1, 12.9]);
-    expect(GLASS_Z - BOSS_F.z1).toBeCloseTo(GAP);
+    expect(BOSS_F.z1).toBe(GLASS_STUD.z1);
     expect(BOSS_F.z0).toBeLessThan(DEEP_Z1); // stands on the plate (same part)
     // Clear of the baffle's notch edge (the plate is at z 181.8…182.8, the boss goes through it).
     const d = Math.min(...NOTCH.slice(1).map((b, i) => dSeg([BOSS_F.x, BOSS_F.y], NOTCH[i], b)));
