@@ -90,4 +90,4 @@ says by how much.
 - One part per PR is easiest to review.
 - Put the dimensions and their sources in the PR description.
 - A screenshot of the part in the model helps a lot.
-- You don't need to rebuild the root `index.html`, I'll do that when merging.
+- You don't need to rebuild the root `index.html`, the maintainer does that when merging.
