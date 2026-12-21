@@ -15,9 +15,9 @@ import { FIXED_TAB, FRONT_TAB } from '../../rules/topMount';
 const STEEL = 0x2b2c2f;
 const u = (v: number) => v / 100;
 
-// Plate's mesh-side face BAFFLE_Z = 181.5 (rules/baffle.ts): assumption, within the room between the PSU's
-// glass-side face (z ≤ 177) and the glass (inner face 183.5); in 11.6 rectified at z 182 the boss hole is concentric
-// with the glass screw within 0.4 mm, so the plate is at z ≈ 182 ±1. Sheet 1 mm (assumption, as the other sheets).
+// Plate's mesh-side face BAFFLE_Z = 182.3 (rules/baffle.ts): glass-side face flush with the frame (owner, 21.12.2026:
+// the glass is not recessed, it lies on the frame and the baffle); in 11.6 rectified at z 182 the boss hole is
+// concentric with the glass screw within 0.4 mm (z ≈ 182 ±1, consistent). Sheet 1 mm (assumption, as the other sheets).
 
 type C3 = [number, number, number];
 type P2 = [number, number];

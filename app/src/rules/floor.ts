@@ -2,7 +2,7 @@
 // It is an orthographic CAD view: the scale fitted to the outline (370 × 182.5 mm of steel) also gives the
 // 3.5″ HDD hole pattern (95.25 × 44.45) and the 2.5″ SSD pattern (61.7 × 76.6) within 0.5 mm. Holes were
 // traced from a 16× render of the page. Case mm: x from the rear (0) to the front (370), z from the mesh
-// side (0) to the glass (183.5). Seen from below the glass side is at the top of the drawing.
+// side (0) to the glass's inner face (183). Seen from below the glass side is at the top of the drawing.
 // Rechecked on 6.B.2u, 7.A.2u and 7.B.2u (24× renders, fitted cameras): the slots and keyholes agree with the
 // data below within 0.5 mm after a per-axis scale and offset (the cameras are 0.5–1.5 % off in scale).
 // Pure data plus the slot test used by the bottom fans (rules/geom.ts BOT) and the floor texture (parts/shell.ts).

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BAFFLE, BAFFLE_Z, BAFFLE_T, FLOOR_TAB, TOP_PLATE, BAR, BOSS, THREAD_D } from '../../src/rules/baffle';
 import { overlap, psuBoxes, DRIVE, FRONT_FAN, type Box } from '../../src/rules/geom';
-import { CHOICES, DEFAULT, type State } from '../../src/config/state';
+import { CHOICES, OWNER, type State } from '../../src/config/state';
 import {
   LIP_X1, LIP_Z, STEEL, PLATE, FRONT_TAB, FIXED_TAB, RAD, RAD_X0, RAD_BOX, topFanBox, type Layout,
 } from '../../src/rules/topMount';
@@ -24,9 +24,9 @@ const FIXED: Box[] = [
 const clear = (a: Box, of: Box[] = FIXED) => of.every((b) => !overlap(grow(a, GAP - 1e-6), b));
 
 describe('baffle boxes', () => {
-  it('plate 1 mm at z 181.5, inside the glass; floor tab, upper plate and bar 0.2 behind it', () => {
+  it('plate 1 mm, glass-side face flush with the frame (0.2 off the glass; owner); floor tab, upper plate and bar 0.2 behind it', () => {
     for (const b of BAFFLE) expect([b.z0, b.z1]).toEqual([BAFFLE_Z, BAFFLE_Z + BAFFLE_T]);
-    expect(BAFFLE_Z + BAFFLE_T).toBeLessThanOrEqual(183.5 - 1);
+    expect(BAFFLE_Z + BAFFLE_T).toBeCloseTo(183 - GAP);
     for (const b of [FLOOR_TAB, TOP_PLATE, BAR]) {
       expect(b.z1).toBeCloseTo(BAFFLE_Z - GAP);
       expect(b.z1 - b.z0).toBeCloseTo(1);
@@ -35,7 +35,7 @@ describe('baffle boxes', () => {
   it('fixed upper plate: boss through the Ø12.5 hole to 0.2 off the glass; thread holes for the Ø3 screws', () => {
     expect(TOP_PLATE.x0).toBe(FIXED_TAB.x1);
     expect(BOSS.d / 2).toBeLessThanOrEqual(12.5 / 2 - GAP);
-    expect(BOSS.z1).toBeCloseTo(183.5 - GAP);
+    expect(BOSS.z1).toBeCloseTo(183 - GAP);
     expect(THREAD_D).toBeCloseTo(3 + GAP);
   });
   it('bar: under the upper plate, round R2 (348.1, 274.3) and L1 (321.9, 274.3) with steel to spare', () => {
@@ -51,7 +51,7 @@ describe('baffle boxes', () => {
 
 describe('what stands near the baffle keeps clear of it and of the fixed steel', () => {
   it('stock and own PSU blocks with their cable room, all positions; drives', () => {
-    const st = (p: Partial<State>): State => ({ ...DEFAULT, ...p });
+    const st = (p: Partial<State>): State => ({ ...OWNER, ...p });
     for (const psu of CHOICES.psu as State['psu'][])
       for (const pos of CHOICES.pos as State['pos'][])
         for (const atxLen of CHOICES.atxLen as number[]) for (const b of psuBoxes(st({ psu, pos, atxLen }))) expect(clear(b), `${psu} ${pos}`).toBe(true);

@@ -19,6 +19,7 @@ interface Particle {
   heatPulse?: number[];
   /** Front stream: its own path and where it crosses a tower cooler's fins (fractions across y and z). */
   wp0?: W[];
+  heat0?: number[];
   cool?: [number, number];
 }
 
@@ -26,7 +27,7 @@ const N = 100;
 const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
 const parts: Particle[] = [];
 /** Particle groups hidden in the current layout. */
-export const PHIDE: { front?: boolean; psu?: boolean; bottom?: boolean } = {};
+export const PHIDE: { front?: boolean; psu?: boolean; bottom?: boolean; rear?: boolean } = {};
 export const points = new THREE.Points();
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -56,6 +57,7 @@ export function buildParticles(): void {
       p.wp = [[2.55, ry, 0.17 + rz], [1.15, ry, 0.17 + rz * 0.9], [0.0, 0.9 + ry * 0.45, 0.2 + rz * 0.6], [-1.05, 1.92, 0.27 + rz * 0.25], [-1.72, 1.92, 0.29 + rz * 0.15], [-2.55, 1.95, 0.29 + rz * 0.15]];
       p.heat = [0, 0.05, 0.35, 0.7, 0.9, 1];
       p.wp0 = p.wp;
+      p.heat0 = p.heat;
       p.cool = [r1, Math.random()];
     } else if (i < 84) {
       const ry = lerp(1.55, 2.6, r1), rz = lerp(-0.55, 0.55, r2);
@@ -91,6 +93,13 @@ export function setGpuFlow(fe: boolean, dx = 0): void {
 
 /** A tower cooler is on: its stream shows even when the front intake is hidden. */
 let coolOn = false;
+/** Rear fan on intake (State.airflow 'rearIn'): the front-to-rear stream runs the other way, in through the rear fan,
+ *  forward through the cooler and up out of the top; it shows whenever there is a rear fan (PHIDE.rear). */
+let rearIn = false;
+export function setRearIntake(on: boolean): void {
+  rearIn = on;
+}
+const HEAT_REAR = [0, 0.05, 0.35, 0.75, 0.95, 1];
 /** Tower cooler (fin box in case mm, null for the AIO): the first front stream enters its front face and leaves the
  *  rear face on the way to the rear fan; without the front intake (stock PSU mounts, no front fan) the cooler's fans
  *  draw it from the case in front of the cooler, above the card. */
@@ -99,6 +108,16 @@ export function setCoolerFlow(b: { x0: number; x1: number; y0: number; y1: numbe
   coolOn = !!b;
   for (const p of parts) {
     if (!p.cool || !p.wp0) continue;
+    p.heat = (rearIn ? HEAT_REAR : p.heat0) as number[];
+    if (rearIn) {
+      const w = p.wp0, z = w[4][2];
+      if (!b) p.wp = [w[5], w[4], [-0.9, 1.95, z], [-0.6, 2.4, z], [-0.5, 2.95, z], [-0.5, 3.7, z]];
+      else {
+        const y = lerp(b.y0 + 8, b.y1 - 8, p.cool[0]), zc = lerp(b.z0 + 8, b.z1 - 8, p.cool[1]);
+        p.wp = [w[5], w[4], T(b.x0 - 6, y, zc), T(b.x1 + 10, y, zc), T(b.x1 + 25, 280, zc), T(b.x1 + 30, 340, zc)];
+      }
+      continue;
+    }
     if (!b) {
       p.wp = p.wp0;
       continue;
@@ -113,7 +132,7 @@ const cold = new THREE.Color(0x4f9be0), warm = new THREE.Color(0xe8693c), tmp = 
 export function updParticles(T: number): void {
   for (let i = 0; i < N; i++) {
     const p = parts[i];
-    if (p.grp && PHIDE[p.grp] && !(p.cool && coolOn)) {
+    if (p.cool && rearIn ? PHIDE.rear : p.grp && PHIDE[p.grp] && !(p.cool && coolOn)) {
       pos[i * 3] = 0;
       pos[i * 3 + 1] = -60;
       pos[i * 3 + 2] = 0;

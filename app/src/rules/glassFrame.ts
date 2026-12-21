@@ -13,6 +13,8 @@
 //   baffle's foot screw goes in (the floor tab of chassis/baffle.ts stands there).
 import type { Box } from './geom';
 import { GLASS_Z } from './geom';
+import { REAR_WALL } from './wall';
+import { BAFFLE_Z } from './baffle';
 
 /** Gap between parts that do not touch, mm. */
 export const GAP = 0.2;
@@ -20,17 +22,23 @@ export const GAP = 0.2;
 export const FRAME_T = 1;
 /**
  * Main sheet (rim, rear gusset): glass-side face 0.2 off the glass. The photos put it between the owner's ZB-240
- * (z ≤ 181.5) and the glass (183.5); the model's ZB is drawn to z 182.1 (parts/fans.ts: side light strips 0.9 out of
- * BOT's z 181.2), so a 1 mm sheet has exactly z 182.3…183.3.
+ * (z ≤ 181.5) and the glass (183): a 1 mm sheet 0.2 off the glass is at z 181.8…182.8, 0.3 in front of his ZB.
  */
 export const FRAME_Z1 = GLASS_Z - GAP, FRAME_Z0 = FRAME_Z1 - FRAME_T;
 /** Mesh-side face of the baffle (chassis/baffle.ts BAFFLE_Z; fixA: rules/baffle.ts). */
-export const BAFFLE_Z = 181.5;
+export { BAFFLE_Z }; // rules/baffle.ts (flush with the frame, owner 21.12.2026)
 /** Sheet behind the baffle (front part of the rim, front gusset): 0.2 behind it, as the other fixed plates there. */
 export const DEEP_Z1 = BAFFLE_Z - GAP, DEEP_Z0 = DEEP_Z1 - FRAME_T;
-/** Rim: 0.2 above the floor's inner face (parts/shell.ts, y 2; the floor's 2 mm edge below it), top 12.2 over the
- *  case's bottom edge (owner, measured; 10.1 draws 12.1). */
-export const RIM_Y = { y0: 2 + GAP, y1: 12.2 } as const;
+/** Rim: the floor's edge turned up along the glass side. The owner's glass-side photo (glass off) shows one face from
+ *  the opening's lower edge down to the case's bottom edge, without a seam, from the rear corner to x ≈ 350.5 (±1),
+ *  where the front panel's 2 mm strip comes round the front corner (SHELL_END); the sheets here start on the floor's
+ *  inner face (y 2) and parts/shell.ts ends the floor's edge in their plane. Top 12.2 over the case's bottom edge
+ *  (owner, measured; 10.1 draws 12.1). */
+export const RIM_Y = { y0: 2, y1: 12.2 } as const;
+/** Where the front panel's strip ends on the bottom (the seam in the photo, scaled on the front-lower glass stud at
+ *  9.63 px/mm, ±1): behind it the floor's glass-side edge lies in the rim's plane, in front of it the strip runs out
+ *  to the glass like the top and the front. */
+export const SHELL_END = 350.5;
 /**
  * Rear gusset (photo 1, 10.1): rear edge x 4.8 (10.1), edge x 12.1 (10.1; photo 12.1) up to the top y 27 (photo 27.1;
  * 10.1 25.9, its top drawn 1.1 lower than the photo shows, and the screw head would reach 25.5); 45° chamfer from the
@@ -57,9 +65,9 @@ export const SCREW_UP = { x: SCREW.x, y: 100.9, d: SCREW.d } as const;
  * photo 5.0) up to 0.2 off the glass; threaded hole Ø2.3 (10.1 1.9…2.3), blind (assumption).
  */
 export const BOSS = { x: 13.0, y: 12.9, dimple: 10.4, dimZ: FRAME_Z1 - 0.4, d: 5.8, z1: FRAME_Z1, hole: 2.3, holeZ: FRAME_Z0 + 0.3 } as const;
-/** Joggle (assumption: the rim has to get from in front of the fans to behind the baffle's foot, x ≥ 322.5): 45°, 2 mm
- *  along x, ending 0.2 before the foot. */
-export const JOG = { x0: 320.3, x1: 322.3 } as const;
+/** Joggle (assumption: the rim has to get from in front of the fans to behind the baffle's foot, x ≥ 322.5): 45°, as
+ *  long along x as the step in z (1.2 mm with the baffle flush with the frame), ending 0.2 before the foot. */
+export const JOG = { x0: Math.round((322.3 - (FRAME_Z1 - DEEP_Z1)) * 10) / 10, x1: 322.3 } as const;
 /**
  * Where the baffle's floor tab (chassis/baffle.ts: x 324…338, y 2…15, an assumption there) stands, the deep rim leaves
  * a gap 0.2 each side. In 10.1 and photo 2 that place is the rim itself, the baffle's foot screwed onto it: once
@@ -120,6 +128,19 @@ export const POST_OUT: P2[] = [
   [POST.x0, POST.y0], ...arc(POST.wide - POST.r, POST.y0 + POST.r, POST.r, 1.5 * Math.PI, 2 * Math.PI, 4),
   [POST.wide, POST.chamY - (POST.wide - POST.narrow)], [POST.narrow, POST.chamY], [POST.narrow, POST.y1], [POST.x0, POST.y1],
 ];
+/** The rear wall's edge strip beside the rear gusset, in the main sheet's plane: the owner's glass-side photo of his
+ *  case (9.6 px/mm at that corner, scaled on the glass studs) shows solid steel from the wall's outer face 3.3 mm in
+ *  (±0.4), a slot ≈ 0.5 wide and then the gusset; the model had an open gap from the wall's inner face to the gusset
+ *  there (owner, 21.12.2026: "a hole"). Taken as the wall's flange, like the post above (what it is, a flange or a
+ *  folded edge: not identified). x from the wall's inner face to 3.6; y from the shell's rear corner (its strip ends
+ *  at y 8) to the gusset's top. */
+export const WALL_FLANGE: Box = { x0: REAR_WALL, x1: 3.6, y0: 8, y1: GUSSET.top, z0: FRAME_Z0, z1: FRAME_Z1 };
+/** The rear edge between the post's seam and the shell's top corner (y 249.4…287), in the main sheet's plane: the
+ *  same photo shows the rear edge there as thick as the top panel's (both read 1.75 at 9.55 px/mm, the panel is 2),
+ *  then a groove 0.5 wide and the top bracket's lip. The wall itself is 1 mm (rules/wall.ts), so one more millimetre
+ *  of steel lies inside it at this edge: what it is (the wall's folded edge or the shell's strip running on down)
+ *  is not identified; drawn in the frame's plane only. */
+export const WALL_EDGE: Box = { x0: REAR_WALL, x1: 2, y0: 249.4, y1: 287, z0: FRAME_Z0, z1: FRAME_Z1 };
 /** Joggle in plan (x, z), counter-clockwise seen from above: the main sheet's end down to the deep sheet's. */
 export const JOG_XZ: P2[] = [[JOG.x0, FRAME_Z0], [JOG.x1, DEEP_Z0], [JOG.x1, DEEP_Z1], [JOG.x0, FRAME_Z1]];
 const front = (x0: number): P2[] => [

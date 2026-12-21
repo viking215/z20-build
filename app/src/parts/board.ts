@@ -8,11 +8,13 @@ import * as THREE from 'three';
 import { modG, mm, M, V, tint } from '../core/world';
 import { buildBay } from './chassis/bay';
 import { buildBaffle } from './chassis/baffle';
-import { buildTray, STANDOFFS } from './chassis/tray';
+import { buildTray, STANDOFFS, TRAY, BOSS_H } from './chassis/tray';
+import { BOARD_Z } from '../rules/geom';
 import { buildTopBracket } from './chassis/topBracket';
 import { buildGlassFrame } from './chassis/glassFrame';
 import { C14_IN } from './chassis/rear';
 import { BOARD } from '../rules/board';
+import { BAY_STEEL } from '../rules/psuMount';
 
 export function buildBoard(): void {
   const mb = modG('mb'), frame = modG('frame');
@@ -40,15 +42,18 @@ export function buildBoard(): void {
   const c = C14_IN; // C14 inlet body inside the rear wall (outside part: chassis/rear.ts)
   mm(c.x0, c.x1, c.y0, c.y1, c.z0, c.z1, 0x303134, frame);
   mm(c.x1 + 0.2, c.x1 + 1.7, c.y0 + 3, c.y1 - 3, c.z0 + 4, c.z1 - 4, 0x0a0a0a, frame); // lead boot at the exit (C14_PLUG)
-  mm(346, 366, 22, 88, 6, 30, 0x1f1f20, frame); // front I/O module
+  const io = BAY_STEEL.ioModule;
+  mm(io.x0, io.x1, io.y0, io.y1, io.z0, io.z1, 0x1f1f20, frame); // front I/O module (rules/psuMount.ts)
   buildBay();
   buildBaffle(); // internal baffle at the front glass side and its floor tab, chassis/baffle.ts
   buildGlassFrame(); // rim along the glass opening's bottom edge, gussets and the lower glass screw bosses, chassis/glassFrame.ts
   // Motherboard standoffs.
+  // Motherboard standoffs: from the pressed boss's top to the board's underside (length follows; assumption).
+  const sz0 = TRAY.z1 + BOSS_H, sz1 = BOARD_Z - 1.6;
   STANDOFFS.forEach((q) => {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.065, 12), M(0xb08d3c));
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, (sz1 - sz0) / 100, 12), M(0xb08d3c));
     c.rotation.x = Math.PI / 2;
-    c.position.copy(V(q[0], q[1], 9.35));
+    c.position.copy(V(q[0], q[1], (sz0 + sz1) / 2));
     frame.add(c);
   });
   // Cable Velcro straps on the mesh side, x 258…364 (manual p. 28, 11.1; carried over from the original model).

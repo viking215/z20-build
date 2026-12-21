@@ -6,6 +6,7 @@ import type { State, Pos } from '../config/state';
 import type { Box } from './geom';
 import { RAD, RAD_X0, RAD_BOX } from './topMount';
 import { BOARD } from './board';
+import { BAFFLE_Z, BAFFLE_T } from './baffle';
 
 export type P2 = [number, number];
 export type Pt3 = [number, number, number];
@@ -38,12 +39,16 @@ export const RAIL_COL = {
   front: { slot: 356.4, p: 349.9, sfx: 344.7, lance: 356.2 },
 } as const;
 /** Front I/O module and its bracket, z: 3.B.1 and 3.A.4 projected on the module's top (y 89.5) with the fitted cameras
- *  (checked on the rail holes, ±1): glass-side edge at z 30.75 ±0.75 and 30…31.5. board.ts draws the module with the
- *  same literals (6, 30). A 170 / 180 mm ATX at P2 then runs 2 / 2.5 mm into it, though the table on p. 11 allows the
+ *  (checked on the rail holes, ±1): glass-side edge at z 30.75 ±0.75 and 30…31.5. board.ts draws the module from
+ *  IO_MODULE_Z0 to IO_Z[1]. A 170 / 180 mm ATX at P2 then runs 2 / 2.5 mm into it, though the table on p. 11 allows the
  *  180 there (its bottom at y 76, 13.5 under the module's top): this edge and the block's mesh face (±2) disagree
  *  within their errors. z does not change with the position, so check/clash.ts takes an I/O overlap up to 3 mm as the
  *  model's error at every position (rules/clashVerdict.ts). */
-export const IO_Z: P2 = [6, 30];
+export const IO_Z: P2 = [2, 30];
+/** The module's own mesh-side face; the bracket's walls start on the tray (IO_Z[0] = its glass face, chassis/tray.ts
+ *  TRAY.z1). Assumption, no drawing shows it; it keeps clear of the front-lower stud of the mesh panel (head to z 2.8,
+ *  chassis/tray.ts PANEL_KEYS, STUD). */
+export const IO_MODULE_Z0 = 6;
 /** Fixed steel round the stock PSU, bounding boxes: the rails (bay.ts outlines, fig 10.1; bottom edge 9.4), the
  *  front I/O bracket (bay.ts) and module (board.ts). The slanted web: WEB_BOXES. */
 export const BAY_STEEL: Record<'railInner' | 'railFront' | 'ioWall' | 'ioTop' | 'ioModule', Box> = {
@@ -51,13 +56,13 @@ export const BAY_STEEL: Record<'railInner' | 'railFront' | 'ioWall' | 'ioTop' | 
   railFront: { x0: 341, x1: 363, y0: 99.3, y1: 271.5, z0: RAIL_Z, z1: RAIL_FACE },
   ioWall: { x0: 341.9, x1: 342.9, y0: 14, y1: 89.5, z0: IO_Z[0], z1: IO_Z[1] },
   ioTop: { x0: 341.9, x1: 366.5, y0: 88.5, y1: 89.5, z0: IO_Z[0], z1: IO_Z[1] },
-  ioModule: { x0: 346, x1: 366, y0: 22, y1: 88, z0: IO_Z[0], z1: IO_Z[1] },
+  ioModule: { x0: 346, x1: 366, y0: 22, y1: 88, z0: IO_MODULE_Z0, z1: IO_Z[1] },
 };
 /** Slanted web from the tray plane up to the inner rail (bay.ts draws it from webProfile). x: fig 10.1 (bend off the
  *  tray: tangent line at 255.3; inner rail edge 269.4), ±0.5. Flat part at 62° (figs 1.3.3, 1.4.1, 1.2, 8.A.1, 9.A.3
- *  rectified on planes x = const), ±3°. Rail-side bend R 1 at the mesh face: assumption (= sheet). Tray plane z 5.1
- *  (tray.ts). y: bottom edge 9.4 (figs 1.3.3, 1.4.x, 8.A.x on the rail's face, ±0.5), top as the rails. */
-export const WEB = { x0: 255.3, x1: 269.4, ang: 62, rRail: 1, trayZ: 5.1, y0: 9.4, y1: 271.5 };
+ *  rectified on planes x = const), ±3°. Rail-side bend R 1 at the mesh face: assumption (= sheet). Tray plane z 1
+ *  (chassis/tray.ts TRAY.z0). y: bottom edge 9.4 (figs 1.3.3, 1.4.x, 8.A.x on the rail's face, ±0.5), top as the rails. */
+export const WEB = { x0: 255.3, x1: 269.4, ang: 62, rRail: 1, trayZ: 1, y0: 9.4, y1: 271.5 };
 const WEB_TH = (WEB.ang * Math.PI) / 180;
 export interface WebProfile { S: number; bends: P2[]; at: (s: number) => [number, number, number, number] }
 /** Mesh-side face of the web in the x-z plane by arc length s: [x, z, nx, nz], n toward the glass side. The two bend
@@ -101,9 +106,9 @@ export const WEB_BOXES: Box[] = Array.from({ length: 16 }, (_, i) => {
 export const RAIL_GAP: P2 = [297, 341];
 /** Inner face of the front wall (assumption, as the own layouts' front 140 box). */
 export const FRONT_X = 368;
-/** Internal baffle, removable (chassis/baffle.ts: plate z 181.5…182.5, outline x 311.5…367.5, y 4…292.5): the
+/** Internal baffle, removable (chassis/baffle.ts: plate flush with the frame, rules/baffle.ts BAFFLE_Z, outline x 311.5…367.5, y 4…292.5): the
  *  stock blocks, bracket A and the cables in front of the glass stay on its mesh side. */
-export const BAFFLE: Box = { x0: 311.5, x1: 367.5, y0: 4, y1: 292.5, z0: 181.5, z1: 182.5 };
+export const BAFFLE: Box = { x0: 311.5, x1: 367.5, y0: 4, y1: 292.5, z0: BAFFLE_Z, z1: BAFFLE_Z + BAFFLE_T };
 
 // ---- Blocks ----
 

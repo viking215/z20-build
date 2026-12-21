@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { modG, V, tint } from '../../core/world';
 import {
-  PLATE, LIP_Y, BEND, TAB_Z, LIP_Z, STEEL, SLOT_W, SLOT_X, ROWS, LIP_X1, PLATE_X1, LIP_BOSS, FRONT_TAB, FRONT_NECK_Z, TRAY_TAB,
+  PLATE, LIP_Y, BEND, TAB_Z, LIP_Z, STEEL, SLOT_W, SLOT_X, ROWS, LIP_X1, PLATE_X1, LIP_BOSS, LIP_TAB, FRONT_TAB, FRONT_NECK_Z, TRAY_TAB,
   earOf, REAR_HOLE, HEAD, SHANK_D,
 } from '../../rules/topMount';
 import { TRAY } from './tray';
@@ -42,8 +42,8 @@ function poly(pts: number[][]): THREE.Shape {
 }
 
 /** Bracket bounds, case mm: plate y 291…292, from the rear flange (x 3) to the front tab (x 322.9), from the tab
- *  (0.2 mm off the tray's inner face z0 = 6.1) to the lip (0.2 mm off the glass). */
-export const TOP_BRACKET = { y0: PLATE.y0, y1: PLATE.y1, x0: BEND.x - BEND.r1, x1: FRONT_TAB.x1, z0: 6.1, z1: LIP_Z };
+ *  (0.2 mm off the tray's inner face TRAY.z1) to the lip (0.2 mm off the glass). */
+export const TOP_BRACKET = { y0: PLATE.y0, y1: PLATE.y1, x0: BEND.x - BEND.r1, x1: FRONT_TAB.x1, z0: TRAY.z1, z1: LIP_Z };
 
 const screwMat = new THREE.MeshStandardMaterial({ color: 0xb4b6bc, roughness: 0.35, metalness: 0.7 });
 const recessMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.8 });
@@ -129,7 +129,7 @@ export function buildTopBracket(): void {
   bend.lineTo((BEND.x - BEND.r0) * k, BEND.y * k);
   bend.absarc(BEND.x * k, BEND.y * k, BEND.r0 * k, Math.PI, Math.PI / 2, true);
   bend.lineTo(BEND.x * k, (BEND.y + BEND.r1) * k);
-  add(bend, LIP_Z - zEnd).position.set(-1.85, 0.15, zEnd * k - 0.93);
+  add(bend, lz - zEnd).position.set(-1.85, 0.15, zEnd * k - 0.93); // to the lip's back face (its corner tab covers the end)
 
   // Tray-side tab: the plate's middle edge bent down to y 285.5, with an ear under each of its two thread holes
   // (rules/topMount.ts TRAY_TAB); the screws come from the mesh side through the tray's Ø4 holes (chassis/tray.ts),
@@ -143,7 +143,8 @@ export function buildTopBracket(): void {
   const tab = poly(tp.filter((p, i) => i === 0 || p[0] !== tp[i - 1][0] || p[1] !== tp[i - 1][1]));
   for (const [x, y] of tt.holes) tab.holes.push(circ(x, y, tt.hole));
   add(tab, STEEL).position.set(-1.85, 0.15, tz * k - 0.93);
-  for (const [x, y] of tt.holes) zScrew(g, x, y, TRAY.z0 - 0.2, 1, tz + STEEL + 1);
+  // Countersunk into the tray (the flat mesh panel lies on it): the head's face 0.05 under the tray's mesh face.
+  for (const [x, y] of tt.holes) zScrew(g, x, y, TRAY.z0 + 0.05 + HEAD.h, 1, tz + STEEL + 1);
 
   // Rear flange in (z, y), x 3…4, under the bend (fig 1.4.3): over the C14 inlet only the bend (to y 287), then the
   // slope drawn from (z 45.6, y 288.6) (started 0.7 mm later, ±1, to keep 0.24 off the C14 box's top corner, board.ts), a
@@ -156,7 +157,7 @@ export function buildTopBracket(): void {
   }
   const rf = poly([
     [47.8, BEND.y], [67.7, 265], [62.7, 260], [67.7, 257.2], [168.4, 257.2], [168.4, rh.y + 1], ...arc,
-    [LIP_Z, rh.y + 1.9], [LIP_Z, BEND.y],
+    [lz, rh.y + 1.9], [lz, BEND.y], // to the lip's back face: the lip's leg covers the flange's end
   ]);
   rf.holes.push(circ(rh.z, rh.y, rh.d));
   const rm = add(rf, STEEL);
@@ -168,10 +169,12 @@ export function buildTopBracket(): void {
   // rear post at y 249.4 (fig 10.1 at 6.95 px/mm, ±0.3; fig 1.3.3 draws the seam; rules/glassFrame.ts POST); the top
   // following the bend's inner arc; it ends at x 311, short of the baffle, and has a hole round the rear-top glass
   // screw boss (rules/topMount.ts).
-  const xr = BEND.x - BEND.r0, leg = 5.8, seam = 249.4, cham = 263.5;
-  const lip = poly([[xr, seam], [leg, seam], [leg, cham], [leg + LIP_Y - cham, LIP_Y], [LIP_X1, LIP_Y], [LIP_X1, y1], [BEND.x, y1], [BEND.x, y0]]);
-  lip.absarc(BEND.x * k, BEND.y * k, BEND.r0 * k, Math.PI / 2, Math.PI, false);
-  lip.lineTo(xr * k, seam * k);
+  // Its rear corner is a flat tab 0.5 off the shell (rules/topMount.ts LIP_TAB, owner's photo): over the rear flange's
+  // and the bend's ends, up to y 292.5 as far as x 18.4, then down to the plate's top.
+  const lt = LIP_TAB, leg = 5.8, seam = 249.4, cham = 263.5;
+  const lip = poly([[lt.x0, seam], [leg, seam], [leg, cham], [leg + LIP_Y - cham, LIP_Y], [LIP_X1, LIP_Y], [LIP_X1, y1], [lt.x1, y1], [lt.x1, lt.y1], [BEND.x, lt.y1]]);
+  lip.absarc(BEND.x * k, BEND.y * k, lt.r * k, Math.PI / 2, Math.PI, false);
+  lip.lineTo(lt.x0 * k, seam * k);
   lip.holes.push(circ(LIP_BOSS.x, LIP_BOSS.y, LIP_BOSS.hole));
   add(lip, STEEL).position.set(-1.85, 0.15, lz * k - 0.93);
 

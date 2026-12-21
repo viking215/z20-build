@@ -3,7 +3,7 @@
 A 1:1 3D model of my mATX build that runs in the browser. I made it to check every clearance and
 every cable length before I moved a single screw. Then I built the thing for real.
 
-**[▶ Open the 3D model](https://viking215.github.io/z20-build/)** · [Reddit thread](https://www.reddit.com/r/mffpc/comments/1yntvt8/heres_my_jonsbo_z20_layout_with_the_psu_on_the/)
+**[▶ Open my build in the 3D model](https://viking215.github.io/z20-build/#s=%7B%22psu%22%3A%22A%22%2C%22gpu%22%3A%22fe5070%22%7D)** · [the stock layout](https://viking215.github.io/z20-build/) · [Reddit thread](https://www.reddit.com/r/mffpc/comments/1yntvt8/heres_my_jonsbo_z20_layout_with_the_psu_on_the/)
 
 ![The build in the model: Jonsbo ZB fans, 240 AIO on top, RTX 5070 FE](images/hero.png)
 
@@ -48,16 +48,19 @@ has nothing to do with the move.
 
 ## Playing with the model
 
-It opens in the browser, nothing to install. The page is one self-contained HTML file (three.js inside),
+It opens in the browser, nothing to install. The plain link opens the classic layout from the manual: an SFX PSU
+on the stock bracket (position P3) and an RTX 5080 Founders Edition. The link at the top of this page opens my build. The page is one self-contained HTML file (three.js inside),
 built from the sources in [`app/`](app/). The side panel lets you:
 
-- pick the **PSU layout**: my two floor layouts, **A** with the modular sockets facing the glass (what I built)
-  or **B** facing the mesh, or the stock mounts from the manual (ATX in positions P1 to P4, SFX upright, SFX on its side);
+- pick the **PSU layout**: the stock mounts from the manual (ATX or SFX upright on the bracket in positions P1 to P4,
+  SFX on its side), or my two floor layouts, **A** with the modular sockets facing the glass (what I built)
+  or **B** facing the mesh;
 - pick the **CPU cooler**: 240 AIO on top, a tower or a dual tower, with cooler and RAM height;
 - pick the **fans** slot by slot (top, rear, bottom, front), or one of my two sets: **current Jonsbo ZB** or **planned be quiet! Light Wings**;
 - pick the **graphics card** from the list or type in your own length, height and thickness, then choose the slot and the support bracket;
 - add a **2.5″ or 3.5″ drive** in one of the manual's mounts;
 - switch the **case colour**: black, black and orange, white and pink;
+- turn the **rear fan to intake** (through the CPU cooler, top fans exhaust);
 - show the airflow particles, the fan cables and the power cables;
 - hide any part (panels, dust filters, board, RAM, GPU, cooler, each fan group, PSU) to look behind it.
 
@@ -103,7 +106,7 @@ the manufacturer's spec, the drawings in the Jonsbo manual, photos, or an estima
 which is which. The case follows the manual's drawings view by view, and the motherboard sits on the
 hole pattern from the ATX spec. Expect about ±2 mm where a number came from photos or drawings.
 Things nobody has measured yet: the exact fan mounting holes on the floor, the radiator bracket offset,
-the gap behind the motherboard tray (about 4 mm by photo) and the front I/O module.
+the sheet thicknesses inside the case and the front I/O module.
 
 ## Add your parts
 

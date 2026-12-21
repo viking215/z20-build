@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
-  PLATE, LIP_Y, BEND, TAB_Z, LIP_Z, STEEL, SLOT_W, SLOT_X, ROWS, PITCH, FAN_ZC, fanHoles, onSlot, X_MIN, xRange,
+  PLATE, LIP_Y, BEND, TAB_Z, LIP_Z, LIP_TAB, STEEL, SLOT_W, SLOT_X, ROWS, PITCH, FAN_ZC, fanHoles, onSlot, X_MIN, xRange,
   RAD, RAD_X0, RAD_BOX, FAN_TOP, AIR_LIFT, fanX0, type Layout, LIP_X1, PLATE_X1, LIP_BOSS, FRONT_TAB, FRONT_NECK_Z,
   FIXED_TAB, BAFFLE_PLATE, TRAY_TAB, TRAY_SCREWS, COVER_TOP, earOf, REAR_HOLE, HEAD, SHANK_D, THREAD_HOLE,
   FRAME, topFanBox, REAR_FAN, rearFanBox, cornerOverlap, END_MIN, fanSlack, CLASH_MIN, fansIntoPsu, endsSoft,
 } from '../../src/rules/topMount';
 import { BAFFLE_Z } from '../../src/rules/baffle';
-import { DEFAULT, type State } from '../../src/config/state';
+import { OWNER, type State } from '../../src/config/state';
 import type { Box } from '../../src/rules/geom';
 
-const SHELL_TOP = 293, GLASS = 183.5, TRAY = 6.1, GAP = 0.2;
+const SHELL_TOP = 293, GLASS = 183, TRAY = 2, GAP = 0.2;
 const LAYOUTS: Layout[] = ['own', 'rear', 'front'];
 
 describe('top bracket inside the shell', () => {
@@ -22,6 +22,10 @@ describe('top bracket inside the shell', () => {
     expect(TAB_Z - TRAY).toBeCloseTo(GAP);
     expect(GLASS - LIP_Z).toBeCloseTo(GAP);
     expect(LIP_Y).toBeLessThan(PLATE.y0);
+    // The lip's rear corner tab: 0.5 off the shell's rear face (x 2), corner (R6) and top (owner photo), over the bend.
+    expect([LIP_TAB.x0 - 2, 6 - LIP_TAB.r, SHELL_TOP - LIP_TAB.y1]).toEqual([0.5, 0.5, 0.5]);
+    expect(LIP_TAB.r).toBeGreaterThanOrEqual(BEND.r1);
+    expect(LIP_TAB.x1).toBeGreaterThan(BEND.x);
   });
   it('slot rows: 10 mm apart on the tray side, 105 from C to G (120 pattern), 125 from A to G (140)', () => {
     expect(ROWS.B - ROWS.A).toBe(10);
@@ -92,13 +96,13 @@ describe('radiator and fans on the bracket', () => {
     expect(FAN_TOP.air).toBeCloseTo(PLATE.y0 - GAP);
     expect(AIR_LIFT).toBeCloseTo(RAD.t + 0.8);
     expect(FAN_ZC[120] + 60).toBeLessThanOrEqual(LIP_Z - STEEL - GAP);
-    // The 124.8 frame the rows were placed for: 0.15 off the lip (raised) and off the RAM diffuser's top z 57.2 (under
-    // the radiator); the ZB-240 as drawn now, 0.9.
-    expect(FAN_ZC[120] + 62.4).toBeCloseTo(LIP_Z - STEEL - 0.15);
-    expect(FAN_ZC[120] - 62.4).toBeCloseTo(57.2 + 0.15);
+    // The rows are placed midway between the lip's inner face and the RAM diffuser's top z 57.2: the 124 mm radiator
+    // 0.3 off each, the ZB-240 as drawn (123.3) 0.65.
+    expect(FAN_ZC[120] + 62).toBeCloseTo(LIP_Z - STEEL - 0.3);
+    expect(FAN_ZC[120] - 62).toBeCloseTo(57.2 + 0.3);
     const zb = topFanBox('zb240', 'own');
-    expect(LIP_Z - STEEL - zb.z1).toBeCloseTo(0.9);
-    expect(zb.z0 - 57.2).toBeCloseTo(0.9);
+    expect(LIP_Z - STEEL - zb.z1).toBeCloseTo(0.65);
+    expect(zb.z0 - 57.2).toBeCloseTo(0.65);
     expect(FAN_ZC[140] + 70).toBeLessThanOrEqual(LIP_Z - STEEL - GAP);
     expect(FAN_ZC[140] - 70).toBeGreaterThan(TAB_Z + STEEL);
     expect(fanX0('air', 140)).toBeGreaterThanOrEqual(X_MIN);
@@ -202,7 +206,7 @@ describe('fan frames: top fans of the AIO and the rear 120', () => {
     expect([rearFanBox('lw120').y1, rearFanBox('zb120').y1]).toEqual([237, 237.15]);
   });
   it('rear top corner: only the ZB-240 meets a full-thickness rear fan, with the tubes to the front; not with a tower cooler', () => {
-    const S = (o: Partial<State>) => ({ ...DEFAULT, cooler: 'aio', psu: 'SFXS', pos: 'P2', ...o }) as State;
+    const S = (o: Partial<State>) => ({ ...OWNER, cooler: 'aio', psu: 'SFXS', pos: 'P2', ...o }) as State;
     const c = (top: State['top'], rear: State['rear'], o: Partial<State> = {}) => cornerOverlap(S({ top, rear, ...o }));
     // 'front' layout: the frames from x 10.6 (ZB 9.45); in y the ZB-240 (bottom 234.7) runs into ZB-120 (top 237.15)
     // and Light Wings (237); the Light Wings 120 (bottom 237.7) clear both. Hiding a group changes nothing (no meshes).

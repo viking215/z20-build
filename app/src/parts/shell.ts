@@ -2,7 +2,13 @@
 import * as THREE from 'three';
 import { scene, renderer, modG, M, V, canvas2d, tint, tintTex } from '../core/world';
 import { REAR_GRILLE, buildRear } from './chassis/rear';
+import { PANEL_STUDS, STUD, PIN } from './chassis/tray';
+import { REAR_WALL, GLASS_T } from '../rules/wall';
+import { FRAME_Z1, SHELL_END } from '../rules/glassFrame';
 import { FLOOR_SQ, floorCol, floorRow, FLOOR_GRID, FLOOR_SLOTS, SLOT_W, KEY_X, KEY_Z, FLOOR_HOLES, TIE_X, FLOOR_SCREWS, CORNER_SLITS, FEET, FOOT_D } from '../rules/floor';
+
+/** Glass thickness in scene units. */
+const GT = GLASS_T / 100;
 
 export const caseG = new THREE.Group();
 /** Dust filters (one checkbox; each hangs on its own panel's group). */
@@ -137,6 +143,11 @@ export function buildShell(): void {
     s0 += len;
   });
   const tex = tintTex('body', c, mkTex(c));
+  // Glass-side edge: out to the glass's inner face along the top, the front and round the front-bottom corner as far
+  // as SHELL_END; from there along the bottom and round the rear-bottom corner it lies in the glass frame's plane
+  // (rules/glassFrame.ts RIM_Y: the rim is the floor's edge turned up, one face with it).
+  const xEnd = SHELL_END / 100 - 1.85, LOW = 3 * 10 + 4, zLow = FRAME_Z1 / 100 - 0.93;
+  const zG = (i: number) => (i >= LOW ? zLow : Z - GT), uG = (i: number) => 1 - (Z - zG(i)) * 100 / Wmm;
   function prof(o: number): number[][] {
     const p: number[][] = [], xc = X1 - R, xr = X0 + R, n = 10;
     let i: number, a: number;
@@ -145,6 +156,7 @@ export function buildShell(): void {
     for (i = 1; i <= n; i++) { a = (Math.PI / 2) * (1 - i / n); p.push([xc + (R - o) * Math.cos(a), Y1 - R + (R - o) * Math.sin(a)]); }
     p.push([X1 - o, Y0 + R]);
     for (i = 1; i <= n; i++) { a = (-Math.PI / 2) * i / n; p.push([xc + (R - o) * Math.cos(a), Y0 + R + (R - o) * Math.sin(a)]); }
+    p.push([xEnd, Y0 + o], [xEnd, Y0 + o]); // the front panel's strip ends here (twice: the glass-side edge steps, LOW)
     p.push([xr, Y0 + o]);
     for (i = 1; i <= n; i++) { a = -Math.PI / 2 - (Math.PI / 2) * i / n; p.push([xr + (R - o) * Math.cos(a), Y0 + R + (R - o) * Math.sin(a)]); }
     return p;
@@ -154,8 +166,8 @@ export function buildShell(): void {
   function strip(o: number): void {
     const p = prof(o), pos: number[] = [], uv: number[] = [], idx: number[] = [], L = vs[vs.length - 1];
     for (let i = 0; i < p.length; i++) {
-      pos.push(p[i][0], p[i][1], -Z + 0.01, p[i][0], p[i][1], Z - 0.025);
-      uv.push(1 / Wmm, 1 - vs[i] / L, 1 - 2.5 / Wmm, 1 - vs[i] / L);
+      pos.push(p[i][0], p[i][1], -Z + 0.01, p[i][0], p[i][1], zG(i));
+      uv.push(1 / Wmm, 1 - vs[i] / L, uG(i), 1 - vs[i] / L);
       if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
     }
     const ge = new THREE.BufferGeometry();
@@ -167,6 +179,31 @@ export function buildShell(): void {
   }
   strip(0);
   strip(0.02);
+  // Sheet edges: close the 2 mm wall between the outer and inner strips along the mesh-side and glass-side edges and
+  // at the two ends by the rear wall (solid steel in the case colour, no perforation).
+  {
+    const po = prof(0), pn = prof(0.02), cp: number[] = [], ci: number[] = [];
+    const quad = (q: number[][]) => {
+      const n = cp.length / 3;
+      for (const v of q) cp.push(v[0], v[1], v[2]);
+      ci.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    };
+    const zm = -Z + 0.01;
+    for (const zf of [() => zm, zG])
+      for (let i = 1; i < po.length; i++) {
+        if (i === LOW) continue; // the step at SHELL_END: no length
+        const z = zf(i), q = [[po[i - 1][0], po[i - 1][1], z], [po[i][0], po[i][1], z], [pn[i][0], pn[i][1], z], [pn[i - 1][0], pn[i - 1][1], z]];
+        quad(zf === zG ? q.reverse() : q); // each edge's normal out of the sheet: the glass-side one toward the glass
+      }
+    for (const i of [0, po.length - 1]) quad([[po[i][0], po[i][1], zm], [po[i][0], po[i][1], zG(i)], [pn[i][0], pn[i][1], zG(i)], [pn[i][0], pn[i][1], zm]]);
+    const ge = new THREE.BufferGeometry();
+    ge.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
+    ge.setIndex(ci);
+    ge.computeVertexNormals();
+    // Shaded like the glass frame's sheets (core/world.ts M: roughness 0.9, metalness 0.05), so the floor's edge and the
+    // rim read as one face.
+    caseG.add(new THREE.Mesh(ge, tint('body', new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide }))));
+  }
 
   function rr(x0: number, y0: number, x1: number, y1: number, r: number): THREE.Shape {
     const q = new THREE.Shape();
@@ -195,17 +232,39 @@ export function buildShell(): void {
   const mg = new THREE.ShapeGeometry(sh, 12), mpos = mg.attributes.position, muv: number[] = [];
   for (let i = 0; i < mpos.count; i++) muv.push((mpos.getX(i) - X0) / (X1 - X0), (mpos.getY(i) - Y0) / (Y1 - Y0));
   mg.setAttribute('uv', new THREE.Float32BufferAttribute(muv, 2));
-  const mesh = new THREE.Mesh(mg, steel(tintTex('body', mc, mkTex(mc))));
+  const meshMat = steel(tintTex('body', mc, mkTex(mc)));
+  const mesh = new THREE.Mesh(mg, meshMat);
   mesh.position.z = -Z;
   modG('sideR').add(mesh);
+  // 1 mm sheet (case z 0…1, lying on the shell's edges and the tray): the same perforated face on the inner side,
+  // so the holes go through, and the outline closed with a solid rim (owner: the panels have a thickness).
+  const mesh2 = new THREE.Mesh(mg, meshMat);
+  mesh2.position.z = -Z + 0.0099;
+  modG('sideR').add(mesh2);
+  /** Closed rim along the outline `sh` between two z planes. */
+  const rim = (z0: number, z1: number, mat: THREE.Material): THREE.Mesh => {
+    const pts = sh.getPoints(12), pos: number[] = [], idx: number[] = [];
+    pts.forEach((q, i) => {
+      pos.push(q.x, q.y, z0, q.x, q.y, z1);
+      if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+    });
+    const ge = new THREE.BufferGeometry();
+    ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    ge.setIndex(idx);
+    ge.computeVertexNormals();
+    return new THREE.Mesh(ge, mat);
+  };
+  modG('sideR').add(rim(-Z, -Z + 0.01, tint('body', new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.7, metalness: 0.15, side: THREE.DoubleSide }))));
 
-  // Glass: 2.5 mm, lies outside on the frame edges.
+  // Glass: 3 mm (rules/wall.ts GLASS_T), lies outside on the frame edges.
   const glass = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false, curveSegments: 12 }),
+    new THREE.ExtrudeGeometry(sh, { depth: GT, bevelEnabled: false, curveSegments: 12 }),
     new THREE.MeshStandardMaterial({ color: 0x9fb4c8, transparent: true, opacity: 0.09, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
   );
-  glass.position.z = Z - 0.025;
+  glass.position.z = Z - GT;
   modG('glass').add(glass);
+  // The glass edge: a ground edge reads lighter and greener than the pane (assumption: ~0.4 opacity).
+  modG('glass').add(rim(Z - GT, Z, new THREE.MeshStandardMaterial({ color: 0x8fb8b0, transparent: true, opacity: 0.4, roughness: 0.3, depthWrite: false, side: THREE.DoubleSide })));
   // Print on the glass (manual cover, rectified): a black border, clear to x 24.2…350.6 (346.8 above y ≈ 190) and
   // y 23.4…274 (270.3 in front of x ≈ 268), and a column of 8 mm squares on a 12.25 mm grid near the front edge.
   // '#': printed in the border's colour, 'A': in the case's accent colour (black on the black case), '.': none. Which
@@ -252,7 +311,7 @@ export function buildShell(): void {
     new THREE.PlaneGeometry(X1 - X0, Y1 - Y0),
     new THREE.MeshStandardMaterial({ map: tintTex('print', gc, mkTex(gc), 0x0c0d0f), transparent: true, alphaTest: 0.5, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide }),
   );
-  print.position.set(0, (Y0 + Y1) / 2, Z - 0.026);
+  print.position.set(0, (Y0 + Y1) / 2, Z - GT - 0.001);
   print.userData.noFit = true; // a print, not a shape: left out of the manual-comparison camera fit
   const print2 = new THREE.Mesh(
     print.geometry,
@@ -263,11 +322,25 @@ export function buildShell(): void {
   modG('glass').add(print, print2);
   const gl = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(sh.getPoints(12).map((p) => new THREE.Vector3(p.x, p.y, Z))), edgeMat);
   modG('glass').add(gl);
-  const gl2 = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(sh.getPoints(12).map((p) => new THREE.Vector3(p.x, p.y, Z - 0.025))), edgeMat);
+  const gl2 = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(sh.getPoints(12).map((p) => new THREE.Vector3(p.x, p.y, Z - GT))), edgeMat);
   modG('glass').add(gl2);
   // Thumb screws: the glass ones stand out from z 186, the mesh panel ones from z 0.
   for (const x of GLASS_SCREW_X) for (const y of GLASS_SCREW_Y) modG('glass').add(thumbScrew(x, y, 1));
   for (const x of MESH_SCREW_X) for (const y of MESH_SCREW_Y) modG('sideR').add(thumbScrew(x, y, -1));
+  // Five studs on the mesh panel's inner face: four in the tray's keyhole slots, one in the front strip's notch (owner:
+  // 5 studs on the panel; chassis/tray.ts PANEL_KEYS, PANEL_STUDS); drawn where they sit with the panel slid forward.
+  const studGeo = (shank: number) => new THREE.LatheGeometry(
+    [[0, 0], [shank, 0], [shank, STUD.z0], [STUD.head, STUD.z0], [STUD.head, STUD.z0 + STUD.t], [0, STUD.z0 + STUD.t]].map(([r, z]) => new THREE.Vector2(r / 100, z / 100)),
+    20,
+  );
+  const studG = studGeo(STUD.shank), pinG = studGeo(PIN.shank); // the fifth, in the front strip's notch, is thinner
+  const studM = tint('screw', new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.45, metalness: 0.4 }));
+  for (const [x, y] of PANEL_STUDS) {
+    const st = new THREE.Mesh(x === PIN.x && y === PIN.y ? pinG : studG, studM);
+    st.rotation.x = Math.PI / 2; // lathe axis (y) → case z, from the panel toward the glass
+    st.position.copy(V(x, y, 0));
+    modG('sideR').add(st);
+  }
   // Handle (optional accessory, manual section 10): strap S on two brackets R.
   modG('handle').add(handleStrap());
   [-1, 1].forEach((sx) => {
@@ -310,7 +383,7 @@ export function buildShell(): void {
   const fq = FLOOR_SQ / 2 + M3, nC = FLOOR_GRID[0].length, nR = FLOOR_GRID.length;
   sheet(caseG, box(floorCol(0) - fq, floorCol(nC - 1) + fq, floorRow(nR - 1) - fq, floorRow(0) + fq), (a, b) => V(a, -0.6, b), FEET.map(([x, z]) => [x, z, FOOT_D / 2 + 1])); // under the floor, [x, z]
   const [rz0, rz1, ry0, ry1] = REAR_GRILLE;
-  sheet(caseG, box(rz0 - M3, rz1 + M3, ry0 - M3, ry1 + M3), (a, b) => V(1.6, b, a)); // rear, [z, y]
+  sheet(caseG, box(rz0 - M3, rz1 + M3, ry0 - M3, ry1 + M3), (a, b) => V(REAR_WALL + 0.6, b, a)); // rear, [z, y]
 
   // Feet and the soft ground disc.
   FEET.forEach(([x, z]) => {

@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { renderer, canvas2d, V, modG, clr, tint, tintTex } from '../../core/world';
 import { SLOT } from '../../rules/geom';
+import { REAR_WALL, GLASS_Z } from '../../rules/wall';
 import { FRAME_Z0, GAP, GUSSET, SCREW, SCREW_UP } from '../../rules/glassFrame';
 
 const PX = 4; // texture px per mm
@@ -30,27 +31,30 @@ const PCI_Z = [15.5, 120.6], PCI_H = 12.7;
 /** Pressed ribs, only between the openings (E1: none above slot 1 or below slot 4): round ends, z 12.3…108.2,
  *  6 wide (E1 4.38: outline px 198.5…618.5, 25 px tall, ±0.5). */
 const RIB_Z0 = 12.3, RIB_Z1 = 108.2, RIB_W = 6;
-/** Screw lugs bent out of the wall at z 119.6…120.6 (E1 ±1; figs 8.A.3 / 1.4.1 ±3), half a pitch above each slot
- *  (E1: 9.6 ±0.5), 6 wide as the ribs, 10 deep, threaded hole at x −5 (assumption). The screws go in along −z
- *  (fig 8.A.3). */
-const LEDGE = { z0: 119.6, z1: 120.6, x0: -10, hx: -5, dy: SLOT / 2 };
+/** Screw ledge: one flange bent out of the wall at z 119.6…120.6 (E1 ±1; figs 8.A.3 / 1.4.1 ±3), which joins the
+ *  free ends of the bars between the slots (fig 8.A.3 with the plate off draws one strip past all four slots; owner,
+ *  21.12.2026: they are joined, or they would bend). y 6.5…98 (E1: its edge runs 22.5 under the lowest screw and 8.1
+ *  over the top one, ±1.5; fig 8.A.3: 8.6…98.5, ±3); how its ends meet the wall beyond the opening (y 12…96) is not
+ *  known. 10 deep, threaded holes at x −5 (assumption), half a pitch above each slot (E1: 9.6 ±0.5). The screws go
+ *  in along −z (fig 8.A.3). */
+const LEDGE = { z0: 119.6, z1: 120.6, x0: -10, hx: -5, dy: SLOT / 2, y0: 6.5, y1: 98 };
 /** Opening behind the plate: z 120.6 right out to the wall's glass-side edge (nothing is left there once the plate
- *  and the strip are off: fig 8.A.3, the strip itself makes that corner), y 24.5…96, down to y 12 by the lugs
+ *  and the strip are off: fig 8.A.3, the strip itself makes that corner), y 24.5…96, down to y 12 by the ledge
  *  (z < 131). Fig 8.A.3, ±3. */
 const OPEN = { z0: 120.6, z1: W, y0: 24.5, y1: 96, zl: 131, yl: 12 };
 /** Sheet parts inside the wall (covers, card brackets, fixing strip): x 0.2…0.8. CEM covers are 0.86 thick; 0.6 here
  *  so they keep 0.2 mm off the wall plane and off the card, which starts at x 1 (rules/geom.ts). */
 const SH = { x0: 0.2, x1: 0.8 }, T = SH.x1 - SH.x0;
-/** Cover / bracket half width (18.42, PCI CEM); blade end inside the bent tab; tab z 120.8…121.4 (0.2 off the lug). */
+/** Cover / bracket half width (18.42, PCI CEM); blade end inside the bent tab; tab z 120.8…121.4 (0.2 off the ledge). */
 const HW = 9.21, E_BLADE = LEDGE.z1 + 0.5, TAB_Z = LEDGE.z1 + 0.2;
 /** Retention plate (E1 ±1): face z 124…178.9 (left edge E1 4.38: px 688, ±0.5), y 5.7…105.3; 0.8 mm steel 0.4…1.2
- *  proud (fig 1.4.1 stereo, ±1); left flange 9 deep over the slot screws (fig 8.A.2); lip to z 182.4, y 27.2…95.5
+ *  proud (fig 1.4.1 stereo, ±1); left flange 9 deep over the slot screws (fig 8.A.2); lip to 1.1 short of the wall's glass-side edge (z 181.9), y 27.2…95.5
  *  (E1: 25.3…95.5 and to z 184; kept 1 mm off the glass and 0.2 over the rear gusset's top, which the owner's photo
  *  puts at y 27, rules/glassFrame.ts); its flange bent in round the wall's edge, in the plane of the case's rear post
  *  and gusset, between them and out to their edge line (x 12.1): the maker's render from the glass side shows it as
  *  one band the post's width, fig 10.1 draws that edge straight on, fig 8.A.2 gives 11.6 deep (axonometry solved
  *  from the plate's own edges, ±1). */
-const RP = { z0: 124, z1: 178.9, zl: 182.4, y0: 5.7, y1: 105.3, ly0: GUSSET.top + GAP, ly1: 95.5, x0: -1.2, x1: -0.4, fl: 9, fin: GUSSET.x };
+const RP = { z0: 124, z1: 178.9, zl: GLASS_Z - 1.1, y0: 5.7, y1: 105.3, ly0: GUSSET.top + GAP, ly1: 95.5, x0: -1.2, x1: -0.4, fl: 9, fin: GUSSET.x };
 /** Plate squares 6.9 mm, 5 × 7 (E1, ±0.5). */
 const RP_COLS = [0, 1, 2, 3, 4].map((i) => 133.7 + 9.55 * i), RP_ROWS = [0, 1, 2, 3, 4, 5, 6].map((j) => 31.5 + 9.57 * j), RP_SQ = 6.9;
 /** Plate windows W1…W4 (z0, z1, y0, y1), E1 ±1: W2 / W4 over the strip's ear screws. */
@@ -112,9 +116,12 @@ const GRID_COLS = (j: number): number[] => {
  *  pointed ears and two screws 40 mm apart (8.B.1: 38.5…41), body 30.5 × 21, keyed socket 24 × 15.5 chamfered at the
  *  bottom, earth pin on top (fig 1.2). Depths: flange 3 mm, body 2.7 mm (assumption). */
 const C14 = { z: 28.5, y: 271.5, fl: 3, body: 2.7 };
-/** Inlet body inside the wall (the box in board.ts): x 1.2…36, z 16…41 (size assumption), clear of the top
- *  bracket's rear flange (y ≥ 288.6 for z < 47), the top cable plate (x ≥ 41.3) and the top 140s (z ≥ 41.2). */
-export const C14_IN = { x0: 1.2, x1: 36, y0: 261.75, y1: 281.25, z0: 16, z1: 41 };
+/** Inlet body inside the wall (the box in board.ts): 0.2 off its inner face, 13.8 deep, z 16…41. Depth: fig 3.B.2 (manual p. 12, the box at
+ *  the rear wall's top, with the fitted camera: its glass-side face 45…55 px along x at 3.71 px/mm) sticks out 12…15
+ *  mm from the wall, ±2 (owner pointed at it, 21.12.2026; it was 34.8, an assumption). y, z: the drawn box is ≈20 tall
+ *  and ≈22 wide, kept at 19.5 × 25 (assumption). Clear of the top bracket's rear flange (y ≥ 288.6 for z < 47), the
+ *  top cable plate (x ≥ 41.3) and the top 140s (z ≥ 41.2). */
+export const C14_IN = { x0: REAR_WALL + 0.2, x1: REAR_WALL + 14, y0: 261.75, y1: 281.25, z0: 16, z1: 41 };
 /** Where the inside lead leaves the inlet: the AC route in cables.ts should start here (case mm x, y, z). */
 export const C14_PLUG: [number, number, number] = [C14_IN.x1, C14.y, C14.z];
 
@@ -165,7 +172,7 @@ function ioShield(): THREE.Mesh {
   for (const [z, y] of [[33, 118], [42.5, 118], [22, 105.3], [33, 105.3], [42.5, 105.3]]) { dot(M, z, y, 3.3); dot(D, z, y, 2.2); } // audio
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w / 100, h / 100), new THREE.MeshStandardMaterial({ map: mkTex(c), roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }));
   m.rotation.y = -Math.PI / 2;
-  m.position.copy(V(1.3, (IO.y0 + IO.y1) / 2, (IO.z0 + IO.z1) / 2)); // just behind the 1 mm wall
+  m.position.copy(V(REAR_WALL + 0.3, (IO.y0 + IO.y1) / 2, (IO.z0 + IO.z1) / 2)); // just behind the wall
   return m;
 }
 
@@ -297,7 +304,7 @@ function coverMat(c: number): THREE.MeshStandardMaterial {
   t.offset.set(0, -(c - FR_H) / (2 * FR_H));
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, metalness: 0.15 });
 }
-/** Tab (a = x, b = y) bent out through the opening onto the lug, 10.5 deep (assumption): y c − 5…c + 15 outside
+/** Tab (a = x, b = y) bent out through the opening onto the ledge, 10.5 deep (assumption): y c − 5…c + 15 outside
  *  the wall (screw ~5 under its top edge, fig 8.A.3; 0.3 under the next tab), the blade's width inside; U-slot Ø3.4
  *  from the free edge to the screw. */
 function tabShape(c: number): THREE.Shape {
@@ -308,7 +315,7 @@ function tabShape(c: number): THREE.Shape {
   s.closePath();
   return s;
 }
-/** Tab with its slot screw (6-32 pan head Ø6.4 × 1.4, assumption) into the lug, head toward the glass side. */
+/** Tab with its slot screw (6-32 pan head Ø6.4 × 1.4, assumption) into the ledge, head toward the glass side. */
 function tabAndScrew(g: THREE.Object3D, c: number, mat: THREE.Material, metal: THREE.Material): void {
   g.add(zSolid(tabShape(c), TAB_Z, T, mat));
   screw(g, V(LEDGE.hx, c + LEDGE.dy, TAB_Z + T + 0.2), 'z', 1, 6.4, 1.4, 2.2, metal); // head z 121.6…123
@@ -352,16 +359,21 @@ function wallTexture(): THREE.CanvasTexture {
   g.fillRect(0, 0, c.width, c.height);
   const dark = '#18191b', lite = '#45474c';
 
-  // Panel outline (figs 8.B.1 / 1.4.1, ±1 mm): top edge y 286.3, R10 corner, glass-side edge z 182.4 above the step
-  // and 181.4 below it; step line y 257.5 from z 47, jog at z 65.25, lower part y 249.5 (drawn 247.7 ±1.5, set
+  // Panel outline (figs 8.B.1 / 1.4.1, ±1 mm): top edge y 286.3, R10 corner, glass-side edge 1.1 short of the wall's edge above the
+  // step (z 181.9) and 2.1 below it (180.9); step line y 257.5 from z 47, jog at z 65.25, lower part y 249.5 (drawn 247.7 ±1.5, set
   // between the square rows).
-  line(dark, 0.7, [[0.7, 286.3], [172.4, 286.3]]);
-  g.beginPath(); g.arc(p.X(172.4), p.Y(276.3), 10 * PX, -Math.PI / 2, 0); g.stroke();
-  line(dark, 0.7, [[182.4, 276.3], [182.4, 249.5]]);
-  line(dark, 0.7, [[181.4, 249.5], [181.4, 2]]);
-  line(dark, 0.7, [[47, 257.5], [65.25, 257.5], [65.25, 249.5], [182.4, 249.5]]);
+  const pe = GLASS_Z - 1.1;
+  line(dark, 0.7, [[0.7, 286.3], [pe - 10, 286.3]]);
+  g.beginPath(); g.arc(p.X(pe - 10), p.Y(276.3), 10 * PX, -Math.PI / 2, 0); g.stroke();
+  line(dark, 0.7, [[pe, 276.3], [pe, 249.5]]);
+  line(dark, 0.7, [[pe - 1, 249.5], [pe - 1, 2]]);
+  line(dark, 0.7, [[47, 257.5], [65.25, 257.5], [65.25, 249.5], [pe, 249.5]]);
   // Rivets (figs 8.B.1 / 1.4.1, ±1.5 mm).
   for (const [z, y] of [[3.2, 200.5], [3.2, 139], [55, 263], [74.5, 253], [167, 253], [176.6, 252.5]]) { dot(lite, z, y, 1.8); dot(dark, z, y, 0.8); }
+  // A larger one below the I/O cutout on the same edge (the maker's pink rear photo, scale from the rivet above it and
+  // the slot pitch: z 5 ±1, y 86 ±2; ring Ø5.9, centre Ø2: what it holds is not drawn anywhere).
+  dot(lite, 5, 86, 2.95);
+  dot(dark, 5, 86, 1);
 
   // I/O cutout (the shield is the board's, see ioShield).
   cut(() => rr(IO.z0, IO.y0, IO.z1, IO.y1, 1.5));
@@ -407,7 +419,7 @@ function buildPlate(pci: THREE.Object3D, steel: THREE.Material, metal: THREE.Mat
   const fl = poly([[-RP.fl, RP.y0], [RP.x0, RP.y0], [RP.x0, RP.y1], [-RP.fl, RP.y1]]) as THREE.Shape;
   for (const c of PCI_Y) fl.holes.push(circ(LEDGE.hx, c + LEDGE.dy, 3.6));
   pci.add(zSolid(fl, RP.z0, t, steel));
-  // Right flange round the wall's glass-side edge, into the case: the plate's 0.8 steel, z 182.4…183.2, 0.3 mm off
+  // Right flange round the wall's glass-side edge, into the case: the plate's 0.8 steel, z 181.9…182.7, 0.3 mm off
   // the glass's inner plane.
   pci.add(zSolid(poly([[RP.x0, RP.ly0], [RP.fin, RP.ly0], [RP.fin, RP.ly1], [RP.x0, RP.ly1]]) as THREE.Shape, RP.zl, t, steel));
   // Thumbscrews: knurled heads on the face.
@@ -441,21 +453,35 @@ function buildStrip(pci: THREE.Object3D, steel: THREE.Material, metal: THREE.Mat
 }
 
 export function buildRear(parent: THREE.Object3D): void {
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(W / 100, (H - 2 * R) / 100), steelMat(wallTexture()));
-  wall.rotation.y = -Math.PI / 2; // texture x → case z (mesh side on the left seen from behind)
-  wall.position.copy(V(0, H / 2, W / 2));
-  parent.add(wall);
+  // Sheet x 0…REAR_WALL (1 mm, rules/wall.ts) between the shell's edges (z 1…GLASS_Z, shell.ts): the outer and inner
+  // faces carry the same texture (cut to that span), so the openings go through; the two edges closed with solid steel.
+  const Z0 = 1, Z1 = GLASS_Z, tex = wallTexture();
+  tex.repeat.x = (Z1 - Z0) / W;
+  tex.offset.x = Z0 / W;
+  const wallMat = steelMat(tex), wallGeo = new THREE.PlaneGeometry((Z1 - Z0) / 100, (H - 2 * R) / 100);
+  for (const x of [0, REAR_WALL]) {
+    const wall = new THREE.Mesh(wallGeo, wallMat);
+    wall.rotation.y = -Math.PI / 2; // texture x → case z (mesh side on the left seen from behind)
+    wall.position.copy(V(x, H / 2, (Z0 + Z1) / 2));
+    parent.add(wall);
+  }
+  const edgeMat = tint('body', new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide })); // as the frame's sheets beside it
+  // The glass-side edge stops at the PCI opening, which runs out through it (wallTexture: OPEN to past the edge).
+  const edges: [number, number, number][] = [[Z0, R, H - R], [Z1, R, OPEN.y0], [Z1, OPEN.y1, H - R]];
+  for (const [z, y0, y1] of edges) {
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(REAR_WALL / 100, (y1 - y0) / 100), edgeMat);
+    e.position.copy(V(REAR_WALL / 2, (y0 + y1) / 2, z));
+    parent.add(e);
+  }
   modG('mb').add(ioShield());
 
-  // Fixed steel outside the wall: screw lugs with their Ø3.6 holes, the tongues in the plate's windows, C14.
+  // Fixed steel outside the wall: the screw ledge with its Ø3.6 holes, the tongues in the plate's windows, C14.
   const steel = tint('body', new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.7, metalness: 0.15 }));
   const acc = tint('accent', new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.7, metalness: 0.15 })); // plate, strip, covers' tabs
   const metal = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.4, metalness: 0.4 });
-  for (const c of PCI_Y) {
-    const y = c + LEDGE.dy, lug = poly([[LEDGE.x0, y - RIB_W / 2], [-0.2, y - RIB_W / 2], [-0.2, y + RIB_W / 2], [LEDGE.x0, y + RIB_W / 2]]) as THREE.Shape;
-    lug.holes.push(circ(LEDGE.hx, y, 1.8));
-    parent.add(zSolid(lug, LEDGE.z0, LEDGE.z1 - LEDGE.z0, steel));
-  }
+  const ledge = poly([[LEDGE.x0, LEDGE.y0], [0, LEDGE.y0], [0, LEDGE.y1], [LEDGE.x0, LEDGE.y1]]) as THREE.Shape;
+  for (const c of PCI_Y) ledge.holes.push(circ(LEDGE.hx, c + LEDGE.dy, 1.8));
+  parent.add(zSolid(ledge, LEDGE.z0, LEDGE.z1 - LEDGE.z0, steel));
   for (const [z0, z1, y] of TONGUES) {
     const s = poly([[z0, y + 2.1], [z0, y - 2.1]]) as THREE.Shape; // absarc lines to its own start (no zero-length edge)
     s.absarc((z1 - 2.1) / 100, y / 100, 0.021, -Math.PI / 2, Math.PI / 2, false);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   GAP, FRAME_T, FRAME_Z0, FRAME_Z1, DEEP_Z0, DEEP_Z1, BAFFLE_Z, RIM_Y, GUSSET, CHAM_X, SCREW, BOSS, JOG, TAB_GAP,
-  FOOT_SCREW, FRONT, BOSS_F, MAIN, JOG_XZ, DEEP, deepOutlines, frameBoxes, FRAME_BOXES, frameHits, arc, ring, POST, POST_OUT, SCREW_UP,
+  FOOT_SCREW, FRONT, BOSS_F, MAIN, JOG_XZ, DEEP, deepOutlines, frameBoxes, FRAME_BOXES, frameHits, arc, ring, WALL_FLANGE, WALL_EDGE, POST, POST_OUT, SCREW_UP,
 } from '../../src/rules/glassFrame';
 import { overlap, BOT, GLASS_Z, DRIVE, supportBoxes, type Box } from '../../src/rules/geom';
 import { FEET } from '../../src/rules/floor';
@@ -9,23 +9,23 @@ import { U_BOXES } from '../../src/rules/hddPlate';
 
 /** How much larger than BOT's boxes parts/fans.ts draws the bottom fans in plan: Light Wings frame bevel 0.8; ZB frame
  *  bevel 0.6 and its side light strips 0.9 out. Along y they are drawn to BOT's box (parts/fanSet.ts seat). */
-const DRAWN_OUT = { lw: 0.8, zb: 0.9 };
+const DRAWN_OUT = { lw: 0.15, zb: 0.15 }; // parts/fans.ts PROUD: lights and pads stand 0.15 out of the frames
 const drawn = (k: keyof typeof BOT): Box => {
   const b = BOT[k].box!, d = BOT[k].zb ? DRAWN_OUT.zb : DRAWN_OUT.lw;
   return { ...b, x0: b.x0 - d, x1: b.x1 + d, z0: b.z0 - d, z1: b.z1 + d };
 };
 const FANS = ['zb240', 'lw140x2', 'lw120x2', 'lw140', 'lw120'] as const;
-/** chassis/baffle.ts (fixA: rules/baffle.ts BAFFLE, FLOOR_TAB): plate z 181.5…182.5 as three boxes over its outline,
+/** chassis/baffle.ts (fixA: rules/baffle.ts BAFFLE, FLOOR_TAB): plate z 181.8…182.8 as three boxes over its outline,
  *  the notch's edge round the lower front boss, the foot screw (shank Ø3 from 2 behind the plate), the floor tab
- *  (fixD z 180.5…181.5; fixA 180.3…181.3). */
-const BZ = { z0: 181.5, z1: 182.5 };
+ *  (z 180.6…181.6, 0.2 behind the plate). */
+const BZ = { z0: 181.8, z1: 182.8 };
 const BAFFLE: Box[] = [
   { x0: 311.5, x1: 367.5, y0: 98.9, y1: 292.5, ...BZ },
   { x0: 332.6, x1: 367.5, y0: 17.8, y1: 98.9, ...BZ },
   { x0: 322.5, x1: 339, y0: 4, y1: 28.5, ...BZ },
 ];
 const NOTCH: [number, number][] = [[339, 12.7], [348.8, 12.7], [354, 17.8], [367.5, 17.8]];
-const FOOT_SHANK: Box = { x0: 331.9 - 1.5, x1: 331.9 + 1.5, y0: 9.8 - 1.5, y1: 9.8 + 1.5, z0: 179.5, z1: 182.5 };
+const FOOT_SHANK: Box = { x0: 331.9 - 1.5, x1: 331.9 + 1.5, y0: 9.8 - 1.5, y1: 9.8 + 1.5, z0: 179.8, z1: 182.8 };
 const TAB = (z0: number): Box => ({ x0: 324, x1: 338, y0: 2, y1: 15, z0, z1: z0 + 1 });
 const dSeg = ([px, py]: [number, number], [ax, ay]: [number, number], [bx, by]: [number, number]) => {
   const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
@@ -35,13 +35,12 @@ const dSeg = ([px, py]: [number, number], [ax, ay]: [number, number], [bx, by]: 
 const dEdge = (p: [number, number], o: [number, number][]) => Math.min(...o.map((a, i) => dSeg(p, a, o[(i + 1) % o.length])));
 
 describe('the sheet in z: in front of the bottom fans, behind the glass and the baffle (owner photos)', () => {
-  it('main sheet 1 mm, 0.2 off the glass and 0.2 in front of the drawn ZB-240 (its light strips, z 182.1)', () => {
+  it('main sheet 1 mm, 0.2 off the glass and in front of the drawn ZB-240 (its side lights, z 181.35)', () => {
     expect(FRAME_Z1 - FRAME_Z0).toBe(FRAME_T);
     expect(GLASS_Z - FRAME_Z1).toBeCloseTo(GAP);
-    expect(FRAME_Z0 - drawn('zb240').z1).toBeCloseTo(GAP);
-    expect(FRAME_Z0).toBeGreaterThan(181.5); // the owner's ZB-240 (Z20_PROJECT.md §6) is behind it, as photographed
+    expect(FRAME_Z0 - drawn('zb240').z1).toBeCloseTo(0.45); // the ZB-240 is behind it, as photographed
   });
-  it('deep sheet 1 mm, 0.2 behind the baffle; the joggle joins the two, 2 mm along x, 0.2 before the baffle foot', () => {
+  it('deep sheet 1 mm, 0.2 behind the baffle; the joggle joins the two at 45°, 0.2 before the baffle foot', () => {
     expect(DEEP_Z1 - DEEP_Z0).toBe(FRAME_T);
     expect(BAFFLE_Z - DEEP_Z1).toBeCloseTo(GAP);
     expect(JOG_XZ).toEqual([[JOG.x0, FRAME_Z0], [JOG.x1, DEEP_Z0], [JOG.x1, DEEP_Z1], [JOG.x0, FRAME_Z1]]);
@@ -53,17 +52,17 @@ describe('the sheet in z: in front of the bottom fans, behind the glass and the 
 describe('the strip from the bottom edge (owner: 12.2 tall)', () => {
   it('rim 0.2 over the floor\'s inner face (y 2, its 2 mm edge below), top 12.2 over the case\'s bottom edge', () => {
     expect(RIM_Y.y1).toBe(12.2);
-    expect(RIM_Y.y0 - 2).toBeCloseTo(GAP); // not the 2 mm gap of before (y0 was 4)
+    expect(RIM_Y.y0).toBe(2); // on the floor's inner face: the rim is the floor's edge turned up (owner photo: no seam)
     for (const o of [MAIN, ...DEEP]) expect(Math.min(...o.map(([, y]) => y))).toBeCloseTo(RIM_Y.y0);
   });
 });
 
 describe('outlines inside the shell', () => {
-  it('off the rear wall (x 0…1), the floor, the front wall (x 368) and the shell\'s R6 inner corners by ≥ 0.2', () => {
+  it('on the floor; off the rear wall (x 0…1), the front wall (x 368) and the shell\'s R6 inner corners by ≥ 0.2', () => {
     for (const o of [MAIN, ...DEEP, ...deepOutlines(null)])
       for (const [x, y] of o) {
         expect(x).toBeGreaterThanOrEqual(1 + GAP);
-        expect(y).toBeGreaterThanOrEqual(2 + GAP - 1e-9);
+        expect(y).toBeGreaterThanOrEqual(2 - 1e-9); // on the floor's inner face (the rim is its edge turned up)
         expect(x).toBeLessThanOrEqual(368 - GAP + 1e-9);
         if (x < 8 && y < 8) expect(6 - Math.hypot(x - 8, y - 8)).toBeGreaterThanOrEqual(GAP - 1e-9);
         if (x > 362 && y < 8) expect(6 - Math.hypot(x - 362, y - 8)).toBeGreaterThanOrEqual(GAP - 1e-9);
@@ -116,7 +115,7 @@ describe('front gusset behind the baffle (photo 2, 10.1)', () => {
     expect([BOSS_F.x, BOSS_F.y]).toEqual([357.1, 12.9]);
     expect(GLASS_Z - BOSS_F.z1).toBeCloseTo(GAP);
     expect(BOSS_F.z0).toBeLessThan(DEEP_Z1); // stands on the plate (same part)
-    // Clear of the baffle's notch edge (the plate is at z 181.5…182.5, the boss goes through it).
+    // Clear of the baffle's notch edge (the plate is at z 181.8…182.8, the boss goes through it).
     const d = Math.min(...NOTCH.slice(1).map((b, i) => dSeg([BOSS_F.x, BOSS_F.y], NOTCH[i], b)));
     expect(d - BOSS_F.d / 2).toBeGreaterThanOrEqual(GAP);
     expect(BOSS_F.y + BOSS_F.d / 2).toBeLessThan(17.8);
@@ -152,21 +151,21 @@ describe('front gusset behind the baffle (photo 2, 10.1)', () => {
     expect(RIM_Y.y1 - FOOT_SCREW.y - FOOT_SCREW.hole / 2).toBeGreaterThanOrEqual(GAP);
     expect((FOOT_SCREW.hole - 3) / 2).toBeCloseTo(GAP);
     // Without the gap the deep rim is where baffle.ts's floor tab is: that tab has to go first.
-    expect(overlap(b.deep, TAB(180.3))).not.toBeNull();
+    expect(overlap(b.deep, TAB(180.6))).not.toBeNull();
   });
 });
 
 describe('clear of everything next to it by ≥ 0.2 (box bounds of the parts)', () => {
-  it('every bottom fan option, as drawn (frames 0.8 / 0.9 larger than BOT\'s boxes)', () => {
+  it('every bottom fan option, as drawn (lights and pads 0.15 out of BOT\'s boxes)', () => {
     for (const k of FANS) expect(frameHits(drawn(k), GAP), k).toEqual([]);
     // Light Wings 1.6 behind the main sheet; nothing of the fans reaches the deep sheet's x.
     for (const k of FANS) expect(drawn(k).x1, k).toBeLessThan(JOG.x0);
   });
-  it('the baffle, its foot screw and its floor tab (fixD and fixA places)', () => {
-    for (const b of [...BAFFLE, FOOT_SHANK, TAB(180.5), TAB(180.3)]) expect(frameHits(b, GAP)).toEqual([]);
+  it('the baffle, its foot screw and its floor tab', () => {
+    for (const b of [...BAFFLE, FOOT_SHANK, TAB(180.6)]) expect(frameHits(b, GAP)).toEqual([]);
   });
   it('the feet and the floor: everything over the floor\'s inner face', () => {
-    for (const b of Object.values(FRAME_BOXES)) expect(b.y0).toBeGreaterThanOrEqual(2 + GAP - 1e-9);
+    for (const b of Object.values(FRAME_BOXES)) expect(b.y0).toBeGreaterThanOrEqual(2 - 1e-9); // on it: the floor's own edge
     expect(FEET.length).toBe(4); // the feet stand under the floor (y < 0)
   });
   it('the GPU support (bracket M, lever N, pad, thumbscrew) at every card length, both heights', () => {
@@ -181,16 +180,31 @@ describe('clear of everything next to it by ≥ 0.2 (box bounds of the parts)', 
     for (const b of [...Object.values(DRIVE), ...U_BOXES]) expect(frameHits(b, GAP)).toEqual([]);
   });
   it('frameHits: which part a box runs into, or comes nearer than the gap', () => {
-    expect(frameHits({ x0: 100, x1: 110, y0: 0, y1: 30, z0: 170, z1: 182.1 })).toEqual([]);
-    expect(frameHits({ x0: 100, x1: 110, y0: 0, y1: 30, z0: 170, z1: 182.2 }, GAP).map((h) => h.part)).toEqual(['rim']);
-    expect(frameHits({ x0: 14, x1: 16, y0: 11, y1: 16, z0: 183, z1: 184 }).map((h) => h.part)).toEqual(['rim', 'gusset']);
-    expect(frameHits({ x0: 321, x1: 330, y0: 5, y1: 6, z0: 181, z1: 181.1 }).map((h) => h.part)).toEqual(['jog', 'deep']);
-    expect(frameHits({ x0: 355, x1: 356, y0: 12, y1: 13, z0: 182, z1: 183 }).map((h) => h.part)).toEqual(['bossF']);
+    expect(frameHits({ x0: 100, x1: 110, y0: 0, y1: 30, z0: 170, z1: 181.6 })).toEqual([]);
+    expect(frameHits({ x0: 100, x1: 110, y0: 0, y1: 30, z0: 170, z1: 181.7 }, GAP).map((h) => h.part)).toEqual(['rim']);
+    expect(frameHits({ x0: 14, x1: 16, y0: 11, y1: 16, z0: 182.5, z1: 184 }).map((h) => h.part)).toEqual(['rim', 'gusset']);
+    expect(frameHits({ x0: 321, x1: 330, y0: 5, y1: 6, z0: 181.5, z1: 181.6 }).map((h) => h.part)).toEqual(['jog', 'deep']);
+    expect(frameHits({ x0: 355, x1: 356, y0: 12, y1: 13, z0: 182.5, z1: 183 }).map((h) => h.part)).toEqual(['bossF']);
     expect(frameHits({ x0: 350, x1: 351, y0: 18, y1: 19, z0: 181, z1: 182 }).map((h) => h.part)).toEqual(['front']);
   });
 });
 
 describe('rear post up the glass opening (figs 10.1, 1.3.3)', () => {
+  it('the wall\'s edge strip closes the gap beside the rear gusset (owner photo): from the wall to a slot before the gusset', () => {
+    expect(WALL_FLANGE.x0).toBe(1); // the rear wall's inner face (rules/wall.ts)
+    expect(GUSSET.rear - WALL_FLANGE.x1).toBeGreaterThanOrEqual(GAP);
+    expect(GUSSET.rear - WALL_FLANGE.x1).toBeLessThanOrEqual(1.5);
+    expect([WALL_FLANGE.y0, WALL_FLANGE.y1]).toEqual([8, GUSSET.top]);
+    expect([WALL_FLANGE.z0, WALL_FLANGE.z1]).toEqual([FRAME_Z0, FRAME_Z1]);
+    expect(frameHits(WALL_FLANGE, GAP - 1e-6)).toEqual([]);
+  });
+  it('above the post the rear edge is as thick as the shell (owner photo): the wall plus 1 mm, up to the top corner', () => {
+    expect([WALL_EDGE.x0, WALL_EDGE.x1]).toEqual([1, 2]);
+    expect(WALL_EDGE.y0 - POST.y1).toBeCloseTo(GAP);
+    expect(WALL_EDGE.y1).toBe(295 - 8); // where the shell's R8 corner strip ends
+    expect([WALL_EDGE.z0, WALL_EDGE.z1]).toEqual([FRAME_Z0, FRAME_Z1]);
+    expect(frameHits(WALL_EDGE, GAP - 1e-6)).toEqual([]);
+  });
   it('its wide edge is the gusset edge line, a 45° chamfer takes it in to the narrow part', () => {
     expect(POST.wide).toBe(GUSSET.x);
     const xs = POST_OUT.map((p) => p[0]), ys = POST_OUT.map((p) => p[1]);

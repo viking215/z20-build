@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { overlap, depth, psuGeom, psuBoxes, psuCableZone, cardBox, supportBoxes, partHits, partHit, barHit, barBox, barCorners, barPieces, botFrame, FRAME_BEVEL, WARN_HITS, BOT, BOT_T, DRIVE, OWN_PSU, botHoles, screwHoles, underFoot, FAN_HOLE, FAN_SCREW, FLOOR, GLASS_Z, SUP, SUP_X1, type Box, type Bar } from '../../src/rules/geom';
 import { slotAt, FLOOR_SLOTS, SLOT_W, FAN_ROWS, FLOOR_GRID, FLOOR_SQ, floorCol, floorRow, KEY_X, KEY_Z, FLOOR_HOLES, FEET, FOOT_D } from '../../src/rules/floor';
-import { DEFAULT, CHOICES, type State } from '../../src/config/state';
+import { OWNER, CHOICES, type State } from '../../src/config/state';
 import { GPUS } from '../../src/rules/gpus';
 import { P_HOLE_Y, mountBoxes, bracketA, plateBox } from '../../src/rules/psuMount';
 import { compat, inTable } from '../../src/rules/manual';
@@ -190,12 +190,12 @@ describe('card and support', () => {
   });
   it('no support part touches another part, the card, the shell, the baffle or its floor tab (parts/chassis/baffle.ts)', () => {
     // Plate: wide part x 311.5…367.5 from y 111 up, rear edge x 332.6 at y 28.5…98.9, foot x 322.5…339 at y 4…19;
-    // z 181.5…182.5. Fixed floor tab x 324…338, y 2…15, z 180.5…181.5.
+    // z 181.8…182.8. Fixed floor tab x 324…338, y 2…15, z 180.6…181.6.
     const steel: Box[] = [
-      { x0: 311.5, x1: 367.5, y0: 111, y1: 292.5, z0: 181.5, z1: 182.5 },
-      { x0: 332.6, x1: 367.5, y0: 19, y1: 111, z0: 181.5, z1: 182.5 },
-      { x0: 322.5, x1: 339, y0: 4, y1: 28.5, z0: 181.5, z1: 182.5 },
-      { x0: 324, x1: 338, y0: 2, y1: 15, z0: 180.5, z1: 181.5 },
+      { x0: 311.5, x1: 367.5, y0: 111, y1: 292.5, z0: 181.8, z1: 182.8 },
+      { x0: 332.6, x1: 367.5, y0: 19, y1: 111, z0: 181.8, z1: 182.8 },
+      { x0: 322.5, x1: 339, y0: 4, y1: 28.5, z0: 181.8, z1: 182.8 },
+      { x0: 324, x1: 338, y0: 2, y1: 15, z0: 180.6, z1: 181.6 },
       FLOOR,
       { x0: 0, x1: 370, y0: 0, y1: 295, z0: GLASS_Z, z1: 300 },
     ];
@@ -242,7 +242,7 @@ describe('bottom fans and drives', () => {
     for (const d of Object.values(DRIVE)) {
       expect(d.x0).toBeGreaterThanOrEqual(1);
       expect(d.x1).toBeLessThanOrEqual(369);
-      expect(d.z1).toBeLessThanOrEqual(183.5);
+      expect(d.z1).toBeLessThanOrEqual(183);
     }
   });
 });
@@ -255,13 +255,13 @@ describe('bottom fans screwed through the floor slots (manual pp. 13, 17–19; f
    *  bracket; the baffle (parts/chassis/baffle.ts, removable) and its fixed floor tab. */
   const FIXED: Record<string, Box> = {
     glass: { x0: 0, x1: 370, y0: 0, y1: 295, z0: GLASS_Z, z1: 186 },
-    tray: { x0: 1, x1: 258, y0: 2, y1: 293, z0: 5.1, z1: 6.1 },
-    bayWeb: { x0: 255.3, x1: 269.4, y0: 9.4, y1: 271.5, z0: 5.1, z1: 26 },
+    tray: { x0: 1, x1: 258, y0: 2, y1: 293, z0: 1, z1: 2 },
+    bayWeb: { x0: 255.3, x1: 269.4, y0: 9.4, y1: 271.5, z0: 1, z1: 26 },
     railInner: { x0: 269.4, x1: 297, y0: 9.4, y1: 271.5, z0: 25, z1: 26 },
     railFront: { x0: 341, x1: 363, y0: 99.3, y1: 271.5, z0: 25, z1: 26 },
-    ioBracket: { x0: 341.9, x1: 366.5, y0: 14, y1: 89.5, z0: 6, z1: 30 },
-    baffle: { x0: 311.5, x1: 367.5, y0: 4, y1: 292.5, z0: 181.5, z1: 182.5 },
-    baffleTab: { x0: 324, x1: 338, y0: 2, y1: 15, z0: 180.5, z1: 181.5 },
+    ioBracket: { x0: 341.9, x1: 366.5, y0: 14, y1: 89.5, z0: 2, z1: 30 },
+    baffle: { x0: 311.5, x1: 367.5, y0: 4, y1: 292.5, z0: 181.8, z1: 182.8 },
+    baffleTab: { x0: 324, x1: 338, y0: 2, y1: 15, z0: 180.6, z1: 181.6 },
   };
   it('four holes per fan on the spec pattern (105 / 124.5), two fans on a pitch of one fan', () => {
     for (const [k, b] of fans) {
@@ -340,7 +340,7 @@ describe('bottom fans screwed through the floor slots (manual pp. 13, 17–19; f
 });
 
 describe('parts against each other (manual pp. 16–19, 25)', () => {
-  const S = (o: Partial<State> = {}): State => ({ ...DEFAULT, ...o });
+  const S = (o: Partial<State> = {}): State => ({ ...OWNER, ...o });
   const kinds = (s: State, c = { L: 242, H: 112, T: 40 }) => partHits(s, c).map((h) => h.k);
   it('7.A: the standard HDD leaves room for M; N runs into it only under a card that sits on the HDD or nearly', () => {
     for (const g of GPUS) for (const sup of ['std', 'low'] as const) for (const slot of [1, 2] as const) {
@@ -475,10 +475,10 @@ describe('parts against each other (manual pp. 16–19, 25)', () => {
         expect(kinds(S({ psu: 'SFXS', bot, drive: 'none', gpuSup, slot }), g).includes('supFan'), `L ${g.L} ${bot}`).toBe(real);
       }
   });
-  it('a tower cooler drawn past the glass: red over the manual limit (163), orange within it past the model room (161.7)', () => {
+  it('a tower cooler drawn past the glass: red over the manual limit (163), orange within it past the model room (161.2)', () => {
     expect(kinds(S({ cooler: 'air', top: 'lw120', coolerH: 170 }))).toEqual(['coolGlass']);
     expect(kinds(S({ cooler: 'air', top: 'lw120', coolerH: 163 }))).toEqual(['coolModel']);
-    expect(kinds(S({ cooler: 'air', top: 'lw120', coolerH: 161.7 }))).toEqual([]);
+    expect(kinds(S({ cooler: 'air', top: 'lw120', coolerH: 161.2 }))).toEqual([]);
     expect(WARN_HITS).toEqual(['coolModel', 'ramTop']);
   });
 });

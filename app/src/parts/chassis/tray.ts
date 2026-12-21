@@ -18,9 +18,10 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 /** Tray plate bounds, case mm. x0 1: rear wall; x1 255.3: the board's part ends on the tangent line of the web's bend
  *  (fig 10.1, ±0.5; fig 1.3.3 draws no tongue under the web; the owner's photo, ≈258, includes the bend); bay.ts
  *  bends the web off this line; in front of it the plate goes on as the frame round the bay's opening, BAY).
- *  y 2.25…292.75: floor to top, 0.25 off the shell's inner faces (y 2 / 293). z 5.1…6.1:
- *  ≈4 mm behind the mesh panel (photo of the rear wall, Z20_PROJECT.md §13), otherwise an assumption. */
-export const TRAY = { x0: 1, x1: 255.3, y0: 2.25, y1: 292.75, z0: 5.1, z1: 6.1 } as const;
+ *  y 2.25…292.75: floor to top, 0.25 off the shell's inner faces (y 2 / 293). z 1…2: flush with the shell's
+ *  mesh-side edges (z 1), the flat mesh panel lies on both (owner, 21.12.2026: the frame is flush with the case; it
+ *  was 4.1 mm deeper before, an assumption). */
+export const TRAY = { x0: 1, x1: 255.3, y0: 2.25, y1: 292.75, z0: 1, z1: 2 } as const;
 /** Rear corners: the shell's R8 corners (shell.ts: 2 mm, inner radius 6 about x 8, y 8 / 287 in 10 facets, the
  *  strip ending on the rear plane at y 8 / 287): the plate follows the inner arc 0.25 inside it (R 5.75, ≥0.2 off
  *  the facets), runs on 0.2 past the arc's end and steps out to the rear edge at 45° (0.3 off the strip's end edge
@@ -45,14 +46,7 @@ const BAY = { fx: 361.3, wx: 342.8, wy: 97, by: 4.9, r: 2, rTop: 3 };
 /** Front corners: the shell's wrap-around front corners (inner radius 6 about x 362, y 8 / 287); the plate follows
  *  them 0.25 inside. */
 const CORNER_F = { x: 362, y0: 8, y1: 287, r: 5.75 };
-/** Cable-tie point pressed in the strip (figs 1.3.1, 1.4.2, 3.B.1, 11.1, mesh side: an oval with a loop in the
- *  middle; 1.4.2 unprojected onto the tray plane: centre ≈ (292.6, 285.5), x ≈ 288…297, y ≈ 283…288, ±2 mm; a cable
- *  runs through the loop in 1.3.1). Pressed 1 mm toward the mesh side, the bridge in it 1.2 mm further, with a slot
- *  each side for the tie (depths, slot and bridge sizes: assumption). */
-const TIE = { x: 292.6, y: 285.5, w: 9, h: 5, d: 1, bridge: { w: 3, d: 1.2 }, slot: 1.2 };
-/** The same point again in the frame's wide lower part, beside the I/O module (the maker's mesh-side render: an oval
- *  with a bridge at x ≈ 356.5, y ≈ 76.3, ±1.5; fig 1.3.2 draws it under the 45° edge). */
-const TIES = [TIE, { ...TIE, x: 356.5, y: 76.3 }];
+
 
 const H = MB_HOLES;
 /** Standoff positions: the eight microATX holes the MSI board uses (rules/board.ts MB_HOLES, per the ATX spec). */
@@ -73,6 +67,7 @@ const LIP = 5;
 /** Pressed bosses round the standoff holes: Ø12.5 at the plate, Ø8.5 top, 2 mm toward the board (fig 5.4 hi-res,
  *  ±1 mm); hole Ø3.5 (assumption). */
 const BOSS = { r0: 6.25, r1: 4.25, rh: 1.75, h: 2 };
+export const BOSS_H = BOSS.h;
 /** Slot above the board (fig 10.1, orthographic, ±1 mm): opening x 58…233, y 251.7…280.5. Between x 88.1 and 202.9
  *  its lower edge is the root of the cable shelf (y 252.8), the ends drop to 251.7 (bend reliefs; fig 10.1, ±0.5 mm). */
 const SLOT = { x0: 58, x1: 233, y0: 251.7, y1: 280.5, r: 4, rx0: 88.1, rx1: 202.9, ry: 252.8 };
@@ -103,7 +98,7 @@ const CH = {
    *  COVER_TOP: it holds the top wall's root, and the bracket's tab ear over the rear tab screw stays 0.2 above it in
    *  the same plane) with the two ears beside the slot ends (fig 10.1: x 48.2…57.75 / 233.3…242.8, down to y 270.7
    *  ±0.5). 0.2 mm off the tray face. */
-  flange: { y1: COVER_TOP, z0: 6.3, z1: 7.3, ears: [[48.2, 57.75], [233.3, 242.8]] as [number, number][], y0: 270.7 },
+  flange: { y1: COVER_TOP, z0: TRAY.z1 + 0.2, z1: TRAY.z1 + 1.2, ears: [[48.2, 57.75], [233.3, 242.8]] as [number, number][], y0: 270.7 },
   /** Blind rivets in the ears, Ø3.5 holes (fig 10.1); dome heads on the mesh side (figs 1.3.2, 6.A.2, no screw recess
    *  drawn, unlike the screws next to them). */
   rivets: [[52.7, 275.1], [238.3, 275.1]] as [number, number][],
@@ -171,7 +166,13 @@ function bayOpening(): THREE.Path {
   pts.forEach((v, i) => {
     const a = toward(v, pts[(i + n - 1) % n], v[2]), b = toward(v, pts[(i + 1) % n], v[2]);
     if (i === 0) p.moveTo(a[0], a[1]);
-    else p.lineTo(a[0], a[1]);
+    else {
+      if (i === 4) { // the fifth stud's notch in the front edge, on the way up it
+        p.lineTo(fx, PIN.y - PIN.r);
+        p.absarc(fx, PIN.y, PIN.r, -Math.PI / 2, Math.PI / 2, false);
+      }
+      p.lineTo(a[0], a[1]);
+    }
     p.quadraticCurveTo(v[0], v[1], b[0], b[1]);
   });
   p.closePath();
@@ -182,20 +183,48 @@ function circ(x: number, y: number, r: number): THREE.Path {
   p.absarc(x, y, r, 0, Math.PI * 2, false);
   return p;
 }
-/** Keyhole near the floor: Ø10 head and a 5.5 mm neck toward the front (fig 5.4 hi-res, 12 + 5 mm long), placed
- *  relative to the bosses: head 31.5 behind hole R and 5.8 below it (the maker's straight mesh-side render, ±1.5 mm;
- *  figs 3.A.4, 5.4, 6.A.2, 11.1, 1.3.2 gave 34 and 5.7, ±3 mm). */
-function keyhole(): THREE.Path {
-  const p = new THREE.Path(), cx = r1(H.R[0] - 31.5), cy = r1(H.R[1] - 5.8), nx = cx + 9.25;
-  const sx = cx + 7; // shoulder between the head and the neck
-  p.moveTo(sx, cy + 5);
-  p.lineTo(cx, cy + 5);
-  p.absarc(cx, cy, 5, Math.PI / 2, Math.PI * 1.5, false);
-  p.lineTo(sx, cy - 5);
-  p.lineTo(sx, cy - 2.75);
-  p.lineTo(nx, cy - 2.75);
-  p.absarc(nx, cy, 2.75, -Math.PI / 2, Math.PI / 2, false);
-  p.lineTo(sx, cy + 2.75);
+/** Keyhole for a stud of the mesh panel: Ø10 head toward the rear, a 5.5 mm neck toward the front (fig 5.4 hi-res,
+ *  12 + 5 mm long), head centre (cx, cy). The panel hangs on four studs in four such slots (owner; manual fig 6.A.2
+ *  draws all four, the same shape and way round), then slides forward into the necks. */
+const KEY = { r: 5, shoulder: 7, neck: 9.25, hw: 2.75 };
+/** Head centres of the four slots (PANEL_KEYS[i]). Bottom: relative to the bosses, head 31.5 behind hole R and 5.8
+ *  below it (the maker's straight mesh-side render, ±1.5 mm; figs 3.A.4, 5.4, 6.A.2, 11.1, 1.3.2 gave 34 and 5.7,
+ *  ±3 mm). The others from the same render (1.443 px/mm, scale and origin checked on the bottom slot, ±1.5 mm):
+ *  top-front in the strip above the bay (the slot reads x 283…300, y 281…289; it was taken for a cable-tie point
+ *  before); front-lower in the frame beside the I/O module, under the bay's 45° edge (x 347…364, y 71…81);
+ *  top-middle straight above the bottom one, cut into the cable pocket's upper edge (the render: a notch x 130…150
+ *  whose head reaches y 284.5 and neck 282; figs 3.B.1 / 6.A.2 draw the same raised segment on the pocket's edge),
+ *  so its lower half opens into the pocket. */
+export const PANEL_KEYS: [number, number][] = [
+  [r1(H.R[0] - 31.5), r1(H.R[1] - 5.8)],
+  [r1(H.R[0] - 31.5), 279.5],
+  [288.2, 285],
+  [351.9, 75.9],
+];
+/** Fifth stud, on the panel's front edge, in a small half-round notch in the inner edge of the narrow front strip
+ *  (BAY.fx, the bay opening's front edge). The owner's panel has 5 studs; the maker's exploded view shows two on the
+ *  front edge; the maker's mesh-side render of the open case (the owner marked it, 21.12.2026) shows the notch: its
+ *  centre on the strip's edge, straight above the front-lower keyhole's neck (owner: the slots and studs here are on
+ *  one vertical line), y 158.0 (scaled on that keyhole and the rail's lance slot, 3.25 px/mm, ±1), ≈ 3.8 across
+ *  (±0.5). Stud shank Ø3.4 in it (assumption: thinner than the other four, to fit the notch). */
+export const PIN = { x: BAY.fx, y: 158, r: 1.9, shank: 1.7 } as const;
+const PANEL_PIN: [number, number] = [PIN.x, PIN.y];
+/** Where each stud sits once the panel is slid forward: the neck's centre (the fifth: its notch's centre). */
+export const PANEL_STUDS: [number, number][] = [...PANEL_KEYS.map(([x, y]) => [r1(x + KEY.neck), y] as [number, number]), PANEL_PIN];
+/** Panel stud, profile along z from the panel (z 0): shank Ø4.4 through the slot's neck (5.5 wide), head Ø8 behind the
+ *  tray's glass face, 0.2 off it, 0.6 thick (sizes: assumption to fit the Ø10 head hole and the 5.5 neck; the head
+ *  clears the cable pocket's top wall and the front I/O module, rules/psuMount.ts IO_MODULE_Z0). */
+export const STUD = { shank: 2.2, head: 4, z0: TRAY.z1 + 0.2, t: 0.6 } as const;
+function keyhole([cx, cy]: [number, number]): THREE.Path {
+  const p = new THREE.Path(), nx = cx + KEY.neck, sx = cx + KEY.shoulder, { r, hw } = KEY;
+  p.moveTo(sx, cy + r);
+  p.lineTo(cx, cy + r);
+  p.absarc(cx, cy, r, Math.PI / 2, Math.PI * 1.5, false);
+  p.lineTo(sx, cy - r);
+  p.lineTo(sx, cy - hw);
+  p.lineTo(nx, cy - hw);
+  p.absarc(nx, cy, hw, -Math.PI / 2, Math.PI / 2, false);
+  p.lineTo(sx, cy + hw);
   p.closePath();
   return p;
 }
@@ -211,6 +240,14 @@ function slotPath(): THREE.Path {
   p.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false);
   p.lineTo(x1, y1 - r);
   p.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false);
+  // The top-middle slot (PANEL_KEYS[1]): the part of the keyhole above the slot's edge, neck first.
+  const [kx, ky] = PANEL_KEYS[1], nx = kx + KEY.neck, aN = Math.asin((y1 - ky) / KEY.hw), aH = Math.PI - Math.asin((y1 - ky) / KEY.r);
+  p.lineTo(nx + KEY.hw * Math.cos(aN), y1);
+  p.absarc(nx, ky, KEY.hw, aN, Math.PI / 2, false);
+  p.lineTo(kx + KEY.shoulder, ky + KEY.hw);
+  p.lineTo(kx + KEY.shoulder, ky + KEY.r);
+  p.lineTo(kx, ky + KEY.r);
+  p.absarc(kx, ky, KEY.r, Math.PI / 2, aH, false);
   p.lineTo(x0 + r, y1);
   p.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false);
   p.lineTo(x0, y0 + r);
@@ -254,31 +291,13 @@ export function buildTray(parent: THREE.Object3D): THREE.Group {
 
   // Plate with its openings.
   const plate = trayShape();
-  plate.holes.push(rrHole(WIN.x0, WIN.y0, WIN.x1, WIN.y1, WIN.r), slotPath(), keyhole(), bayOpening());
+  plate.holes.push(rrHole(WIN.x0, WIN.y0, WIN.x1, WIN.y1, WIN.r), slotPath(), bayOpening());
+  for (const k of [PANEL_KEYS[0], PANEL_KEYS[2], PANEL_KEYS[3]]) plate.holes.push(keyhole(k));
   for (const [x, y] of [...STANDOFFS, ...SPARE]) plate.holes.push(circ(x, y, BOSS.r0));
   for (const [x, y, r] of CORNER) plate.holes.push(circ(x, y, r));
   for (const [x, y] of TAB_SCREWS) plate.holes.push(circ(x, y, 2));
   for (const [x, y] of PLATE_EARS) plate.holes.push(circ(x, y, 1.75));
-  for (const t of TIES) plate.holes.push(rrHole(t.x - t.w / 2, t.y - t.h / 2, t.x + t.w / 2, t.y + t.h / 2, t.h / 2));
   ext(plate, TRAY.z1 - TRAY.z0, TRAY.z0).name = 'trayPlate';
-
-  // Cable-tie points (TIES): the pressed oval's wall, its floor 1 mm toward the mesh with the bridge's opening, and
-  // the bridge (profile in (y, z), 1 mm sheet, its ends in the floor).
-  for (const t of TIES) {
-    const tx0 = t.x - t.w / 2, tx1 = t.x + t.w / 2, ty0 = t.y - t.h / 2, ty1 = t.y + t.h / 2;
-    const ring = rrShape(tx0, ty0, tx1, ty1, t.h / 2) as THREE.Shape;
-    ring.holes.push(rrHole(tx0 + 1, ty0 + 1, tx1 - 1, ty1 - 1, t.h / 2 - 1));
-    ext(ring, TRAY.z1 - TRAY.z0 + t.d, TRAY.z0 - t.d);
-    const floor = rrShape(tx0 + 1, ty0 + 1, tx1 - 1, ty1 - 1, t.h / 2 - 1) as THREE.Shape, bw = t.bridge.w / 2 + t.slot;
-    floor.holes.push(rrHole(t.x - bw, ty0 + 1.3, t.x + bw, ty1 - 1.3, 0.3));
-    ext(floor, 1, TRAY.z0 - t.d);
-    // zf: the floor's mesh-side face; zb: the bridge's glass-side face (its sheet zb - 1…zb).
-    const zf = TRAY.z0 - t.d, zb = zf - t.bridge.d, ya = ty0 + 1, yb = ty1 - 1;
-    const bp = [[ya, zf], [ya + 0.6, zb - 1], [yb - 0.6, zb - 1], [yb, zf], [yb, zf + 1], [yb - 0.8, zb], [ya + 0.8, zb], [ya, zf + 1]];
-    const bridge = ext(new THREE.Shape(bp.map(([y, z]) => new THREE.Vector2(z, y))), t.bridge.w, 0);
-    bridge.rotation.y = -Math.PI / 2; // shape (z, y) → extrusion along −x
-    bridge.position.set(t.x + t.bridge.w / 2, 0, 0);
-  }
 
   // Window lip, 1 mm wall bent toward the board.
   const lip = rrShape(WIN.x0, WIN.y0, WIN.x1, WIN.y1, WIN.r) as THREE.Shape;
@@ -351,7 +370,7 @@ function buildCover(parent: THREE.Group, steel: THREE.Material): void {
   ps.absarc(pl.x0 + pl.r, pl.y0 + pl.r, pl.r, Math.PI, Math.PI * 1.5, false);
   add(ext(ps, pl.z1 - pl.z0)).position.z = pl.z0;
 
-  // Top wall in (x, v), v along the slope from the inner bend (y 276.1, z 25) to the strip (y 280.3, z 7.3); it starts
+  // Top wall in (x, v), v along the slope from the inner bend (y 276.1, z 25) to the strip (y 280.3, fl.z1); it starts
   // 0.7 mm inside the plate and ends 0.3 mm inside the strip, so the bends show no gaps.
   const dy = top.yRoot - top.yBend, dz = fl.z1 - pl.z0, L = Math.hypot(dy, dz);
   const ty = dy / L, tz = dz / L, v0 = -0.7, v1 = L + 0.3;
@@ -367,29 +386,38 @@ function buildCover(parent: THREE.Group, steel: THREE.Material): void {
   wg.applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0, ty, -tz, top.yBend, 0, tz, ty, pl.z0, 0, 0, 0, 1));
   add(wg);
 
-  // Strip with the ears, on the tray's glass face.
-  const [[a0, a1], [b0, b1]] = fl.ears, fs = new THREE.Shape();
-  fs.moveTo(a0 + 1, fl.y0);
-  fs.lineTo(a1 - 1, fl.y0);
-  fs.absarc(a1 - 1, fl.y0 + 1, 1, -Math.PI / 2, 0, false);
-  fs.lineTo(a1, top.yRoot);
-  fs.lineTo(b0, top.yRoot);
-  fs.lineTo(b0, fl.y0 + 1);
-  fs.absarc(b0 + 1, fl.y0 + 1, 1, Math.PI, Math.PI * 1.5, false);
-  fs.lineTo(b1 - 1, fl.y0);
-  fs.absarc(b1 - 1, fl.y0 + 1, 1, -Math.PI / 2, 0, false);
-  fs.lineTo(b1, fl.y1);
-  fs.lineTo(a0, fl.y1);
-  fs.lineTo(a0, fl.y0 + 1);
-  fs.absarc(a0 + 1, fl.y0 + 1, 1, Math.PI, Math.PI * 1.5, false);
-  for (const [x, y] of CH.rivets) fs.holes.push(circ(x, y, 1.75));
-  add(ext(fs, fl.z1 - fl.z0)).position.z = fl.z0;
+  // Strip with the ears, on the tray's glass face; cut through behind the top-middle panel slot, where the stud's
+  // head passes (the render shows the notch dark right through; the cut's width: assumption, the stud head + 0.5).
+  const [[a0, a1], [b0, b1]] = fl.ears, gx0 = PANEL_KEYS[1][0] - KEY.r, gx1 = PANEL_STUDS[1][0] + STUD.head + 0.5;
+  const fl0 = new THREE.Shape(), fr = new THREE.Shape();
+  fl0.moveTo(a0 + 1, fl.y0);
+  fl0.lineTo(a1 - 1, fl.y0);
+  fl0.absarc(a1 - 1, fl.y0 + 1, 1, -Math.PI / 2, 0, false);
+  fl0.lineTo(a1, top.yRoot);
+  fl0.lineTo(gx0, top.yRoot);
+  fl0.lineTo(gx0, fl.y1);
+  fl0.lineTo(a0, fl.y1);
+  fl0.lineTo(a0, fl.y0 + 1);
+  fl0.absarc(a0 + 1, fl.y0 + 1, 1, Math.PI, Math.PI * 1.5, false);
+  fr.moveTo(gx1, top.yRoot);
+  fr.lineTo(b0, top.yRoot);
+  fr.lineTo(b0, fl.y0 + 1);
+  fr.absarc(b0 + 1, fl.y0 + 1, 1, Math.PI, Math.PI * 1.5, false);
+  fr.lineTo(b1 - 1, fl.y0);
+  fr.absarc(b1 - 1, fl.y0 + 1, 1, -Math.PI / 2, 0, false);
+  fr.lineTo(b1, fl.y1);
+  fr.lineTo(gx1, fl.y1);
+  fr.closePath();
+  fl0.holes.push(circ(CH.rivets[0][0], CH.rivets[0][1], 1.75));
+  fr.holes.push(circ(CH.rivets[1][0], CH.rivets[1][1], 1.75));
+  for (const sh of [fl0, fr]) add(ext(sh, fl.z1 - fl.z0)).position.z = fl.z0;
 
-  // Blind rivets, profile (r, z): dome head Ø5.7 on the mesh side, shank Ø2.9, rolled tail Ø4.5 on the ear (sizes:
-  // assumption to the drawn Ø3.5 hole; the shank keeps 0.2 mm off the hole's 12-gon); 0.2 mm off the tray's mesh
-  // face and the ear.
-  const zt = fl.z1 + 0.2;
-  const rv = [[1, 3.8], [1.6, 3.72], [2.3, 3.95], [2.75, 4.35], [2.85, 4.9], [1.45, 4.9], [1.45, zt], [2.25, zt], [2.25, zt + 0.6], [2.05, zt + 0.8], [1.25, zt + 0.8], [1, 3.8]];
+  // Blind rivets, profile (r, z): head Ø5.7 on the mesh side, shank Ø2.9, rolled tail Ø4.5 on the ear (sizes:
+  // assumption to the drawn Ø3.5 hole; the shank keeps 0.2 mm off the hole's 12-gon). The mesh panel lies flat on the
+  // tray, so the head is countersunk into it, its face 0.05 under the tray's mesh face (assumption; figs 1.3.2, 6.A.2
+  // draw a round head). Tail 0.2 off the ear.
+  const zt = fl.z1 + 0.2, zh = TRAY.z0 + 0.05;
+  const rv = [[1, zh], [2.85, zh], [1.45, zh + 0.9], [1.45, zt], [2.25, zt], [2.25, zt + 0.6], [2.05, zt + 0.8], [1.25, zt + 0.8], [1, zh]];
   const rg = new THREE.LatheGeometry(rv.map(([r, z]) => new THREE.Vector2(r, z)), 16);
   for (const [x, y] of CH.rivets) {
     const m = add(rg);

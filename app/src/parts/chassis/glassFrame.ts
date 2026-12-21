@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { modG, M, tint } from '../../core/world';
 import {
-  MAIN, JOG_XZ, DEEP, TAB_GAP, FOOT_SCREW, RIM_Y, FRAME_Z0, FRAME_Z1, FRAME_T, DEEP_Z0, DEEP_Z1, BOSS, BOSS_F, SCREW, SCREW_UP, POST_OUT, ring,
+  MAIN, JOG_XZ, DEEP, TAB_GAP, FOOT_SCREW, RIM_Y, FRAME_Z0, FRAME_Z1, FRAME_T, DEEP_Z0, DEEP_Z1, BOSS, BOSS_F, SCREW, SCREW_UP, POST_OUT, WALL_FLANGE, WALL_EDGE, ring,
 } from '../../rules/glassFrame';
 
 const STEEL = 0x2b2c2f;
@@ -43,6 +43,10 @@ export function buildGlassFrame(): void {
   g.add(sheet(MAIN, [ring(SCREW.x, SCREW.y, SCREW.d / 2, N), ring(BOSS.x, BOSS.y, BOSS.dimple / 2, N)], FRAME_Z0, steel, 'glassRimRear'));
   // Rear post: the rear wall's flange up the glass opening's rear edge, to the seam under the top bracket's foot.
   g.add(sheet(POST_OUT, [ring(SCREW_UP.x, SCREW_UP.y, SCREW_UP.d / 2, N)], FRAME_Z0, steel, 'glassPostRear'));
+  // The wall's edge strip beside the rear gusset (rules/glassFrame.ts WALL_FLANGE).
+  // and the edge above the post, beside the top bracket's lip (WALL_EDGE).
+  for (const [wf, name] of [[WALL_FLANGE, 'rearWallFlange'], [WALL_EDGE, 'rearWallEdge']] as const)
+    g.add(sheet([[wf.x0, wf.y0], [wf.x1, wf.y0], [wf.x1, wf.y1], [wf.x0, wf.y1]], [], FRAME_Z0, steel, name));
   // Joggle: its plan (x, z) extruded down from the rim's top to its bottom edge.
   const js = new THREE.Shape(JOG_XZ.map(([x, z]) => new THREE.Vector2(u(x), u(z))));
   const jog = new THREE.Mesh(new THREE.ExtrudeGeometry(js, { depth: u(RIM_Y.y1 - RIM_Y.y0), bevelEnabled: false }), steel);

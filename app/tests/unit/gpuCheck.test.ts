@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { gpuLimit, gpuChecks, cardClashes, partClashes } from '../../src/rules/gpuCheck';
 import { GPUS, gpuById, type Gpu } from '../../src/rules/gpus';
-import { DEFAULT, type State } from '../../src/config/state';
+import { OWNER, type State } from '../../src/config/state';
 
-const S = (o: Partial<State> = {}): State => ({ ...DEFAULT, ...o });
+const S = (o: Partial<State> = {}): State => ({ ...OWNER, ...o });
 const G = (id: string) => gpuById(id);
 const card = (o: Partial<Gpu>): Gpu => ({ ...G('custom'), name: 'x', ...o });
 const line = (r: ReturnType<typeof gpuChecks>, k: string) => r.lines.find((l) => l.k === k);
@@ -39,7 +39,7 @@ describe('clearances', () => {
     const r = gpuChecks(S(), G('fe5070'));
     expect(r.verdict).toBe('yes');
     expect(line(r, 'thOk')?.p).toMatchObject({ g: 19, to: { k: 'toFans' } });
-    expect(line(r, 'glOk')?.p).toMatchObject({ g: 54.1 });
+    expect(line(r, 'glOk')?.p).toMatchObject({ g: 53.6 });
     expect(line(r, 'pwrOk')).toBeTruthy();
   });
   it('5080 / 5090 FE are too long for option A; the 5090 wants a bigger PSU', () => {

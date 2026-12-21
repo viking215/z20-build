@@ -10,13 +10,13 @@ import { compat, rowGuess } from '../../src/rules/manual';
 import { wiring } from '../../src/rules/wiring';
 import { partClashes, partWarns } from '../../src/rules/gpuCheck';
 import { GPUS } from '../../src/rules/gpus';
-import { DEFAULT, CHOICES, normalize, isAir, stateFromHash, type State } from '../../src/config/state';
+import { DEFAULT, OWNER, CHOICES, normalize, isAir, stateFromHash, type State } from '../../src/config/state';
 
-const S = (o: Partial<State> = {}): State => ({ ...DEFAULT, cooler: 'air2', top: 'lw120', ...o });
+const S = (o: Partial<State> = {}): State => ({ ...OWNER, cooler: 'air2', top: 'lw120', ...o });
 const kinds = (s: State) => partHits(s, GPUS[0]).map((h) => h.k);
 const keys = (s: State) => compat(s, GPUS[0]).map((l) => l.k);
 const line = (s: State, k: string) => compat(s, GPUS[0]).find((l) => l.k === k);
-const HS = [145, 150, 155, 160, 161.7, 161.8, 163, 164, 170, 200];
+const HS = [145, 150, 155, 160, 161.2, 161.3, 163, 164, 170, 200];
 const RS = [0, 0.5, 1, 5, 8, 12, 13, 20];
 const CS = [20, 35, 42, 50, 80];
 const MS = [25, 31, 40, 44, 56, 70];
@@ -68,6 +68,20 @@ describe('dual tower boxes (PA120 SE blueprint)', () => {
     expect(d.top).toBe(155);
     expect(dualParts(d)).toHaveLength(5);
   });
+  it('rear fan on intake: the second fan on the rear stack\'s rear face, level with the middle one; no raise, no RAM line', () => {
+    const s = S({ airflow: 'rearIn', coolRaise: 8, ramH: 70 }), d = dualBoxes(s);
+    expect(d.back).toBe(true);
+    expect([d.fan?.x0, d.fan?.x1]).toEqual([54, 79]); // 25 in front of the rear case fan (to x 29)
+    expect([d.fan?.z0, d.fan?.z1]).toEqual([d.mid.z0, d.mid.z1]);
+    expect(d.fan!.z0).toBeGreaterThanOrEqual(COOLER_IHS + DUAL.screw);
+    expect(d.top).toBe(d.h);
+    expect(ramGap(s)).toBeNull();
+    expect(kinds(s)).not.toContain('coolRam');
+    expect(keys(s).filter((k) => k.startsWith('cCoolRam'))).toEqual([]);
+    const one = dualBoxes(S({ airflow: 'rearIn', coolFans: 1 }));
+    expect([one.back, one.fan]).toEqual([false, null]);
+    expect(dualBoxes(S()).back).toBe(false);
+  });
   it('the front fan rises on its clips within its range (over the cooler\'s top); the height is at least DUAL.hMin', () => {
     expect(dualBoxes(S({ coolRaise: 8 })).fan!.z0).toBeCloseTo(RAM.z0 + 35 + 8);
     expect(dualBoxes(S({ coolRaise: 8 })).top).toBe(158.4);
@@ -113,17 +127,17 @@ describe('dual tower red zones', () => {
     expect(raiseLeft(s)).toBeCloseTo(GLASS_Z - (RAM.z0 + 39.6 + 120));
     expect(raiseLeft(s)).toBeLessThan(DUAL.raiseMax);
     expect(keys(s)).toContain('cCoolRamNo');
-    // Clips used up; with the full raise the default fan already goes 1.7 into the glass (163.4 over the lid).
+    // Clips used up; with the full raise the default fan already goes 2.2 into the glass (163.4 over the lid).
     expect(raiseLeft(S({ coolClr: 30, coolRaise: 20 }))).toBe(0);
-    expect(raiseLeft(S({ coolRaise: 20 }))).toBe(-1.7);
+    expect(raiseLeft(S({ coolRaise: 20 }))).toBe(-2.2);
   });
   it('the glass: red over the manual limit, orange (a ! line) within it past the model room, where a part is drawn past it', () => {
     expect(kinds(S({ coolRaise: 5 }))).toEqual([]);
     expect(kinds(S({ coolerH2: GLASS_ROOM, coolRaise: 5 }))).toEqual([]);
     // Covers (or pipe ends) first.
-    expect(kinds(S({ coolerH2: 161.8, coolRaise: 5 }))).toEqual(['coolModel', 'coolModel']);
-    expect(kinds(S({ coolerH2: 161.8, coolRaise: 5, coolCap: false }))).toEqual(['coolModel', 'coolModel']);
-    expect(line(S({ coolerH2: 163, coolRaise: 5 }), 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: COOLER_MAX, room: GLASS_ROOM, g: 1.3 } });
+    expect(kinds(S({ coolerH2: 161.3, coolRaise: 5 }))).toEqual(['coolModel', 'coolModel']);
+    expect(kinds(S({ coolerH2: 161.3, coolRaise: 5, coolCap: false }))).toEqual(['coolModel', 'coolModel']);
+    expect(line(S({ coolerH2: 163, coolRaise: 5 }), 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: COOLER_MAX, room: GLASS_ROOM, g: 1.8 } });
     expect(partClashes(S({ coolerH2: 163, coolRaise: 5 }), GPUS[0])).toEqual([]);
     expect(partWarns(S({ coolerH2: 163, coolRaise: 5 }), GPUS[0])).toHaveLength(2);
     expect(compat(S({ coolerH2: 163, coolRaise: 5 }), GPUS[0]).some((l) => l.lvl === 'bad')).toBe(false);
@@ -194,20 +208,20 @@ describe('dual tower red zones', () => {
 
 describe('RAM height against the AIO top fans', () => {
   it('a warning (orange) past the room under the fans, which follows the assumed slot field; how far it goes in along its height', () => {
-    const A = (o: Partial<State>) => ({ ...DEFAULT, ...o }) as State;
+    const A = (o: Partial<State>) => ({ ...OWNER, ...o }) as State;
     const warn = (s: State) => compat(s, GPUS[0]).find((x) => x.k === 'cRamTop');
     expect(kinds(A({}))).toEqual([]);
     expect(kinds(A({ ramH: 40.1 }))).toEqual([]);
     expect(kinds(A({ ramH: 41 }))).toEqual(['ramTop', 'ramTop']);
     expect(partClashes(A({ ramH: 41 }), GPUS[0])).toEqual([]);
     expect(partWarns(A({ ramH: 41 }), GPUS[0])).toHaveLength(2);
-    // ZB-240 (123.3 wide with its side lights): room 40.9 in the model, 46.65 with the field as drawn.
-    expect(warn(A({ ramH: 41 }))).toEqual({ lvl: 'warn', k: 'cRamTop', p: { ram: 41, g: 0.1, max: 40.9, off: ROWS_SHIFT, maxD: 46.6 } });
-    expect(warn(A({ ramH: 70 }))?.p).toMatchObject({ g: 29.1 });
-    // Light Wings 120: 1.65 mm more room; the depth grows with the RAM, not capped by the module's thickness.
-    expect(kinds(A({ top: 'lw120', ramH: 42.5 }))).toEqual([]);
-    expect(warn(A({ top: 'lw120', ramH: 56 }))?.p).toEqual({ ram: 56, g: 13.5, max: 42.5, off: ROWS_SHIFT, maxD: 48.3 });
-    expect(warn(A({ top: 'lw120', ramH: 70 }))?.p).toMatchObject({ g: 27.5 });
+    // ZB-240 (123.3 wide with its side lights): room 40.65 in the model, 46.65 with the field as drawn.
+    expect(warn(A({ ramH: 41 }))).toEqual({ lvl: 'warn', k: 'cRamTop', p: { ram: 41, g: 0.4, max: 40.6, off: ROWS_SHIFT, maxD: 46.6 } });
+    expect(warn(A({ ramH: 70 }))?.p).toMatchObject({ g: 29.4 });
+    // Light Wings 120: 1.6 mm more room; the depth grows with the RAM, not capped by the module's thickness.
+    expect(kinds(A({ top: 'lw120', ramH: 42.2 }))).toEqual([]);
+    expect(warn(A({ top: 'lw120', ramH: 56 }))?.p).toEqual({ ram: 56, g: 13.7, max: 42.3, off: ROWS_SHIFT, maxD: 48.3 });
+    expect(warn(A({ top: 'lw120', ramH: 70 }))?.p).toMatchObject({ g: 27.7 });
     for (const o of [{ psu: 'ATX', pos: 'P2' }, { psu: 'SFXS' }, { psu: 'SFXV', pos: 'P4' }] as Partial<State>[]) expect(kinds(A({ ...o, ramH: 50 })), JSON.stringify(o)).toContain('ramTop');
     // No AIO fans over the RAM: a tower cooler lifts them onto the plate; no top fans.
     expect(kinds(A({ cooler: 'air', ramH: 70 }))).toEqual([]);

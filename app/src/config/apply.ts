@@ -9,15 +9,15 @@ import { PSG, buildStockPsu } from '../parts/psu';
 import { psuGeom, cardBox, DRIVE, DUAL, RAM, dualBoxes, type Box } from '../rules/geom';
 import { cab3, pwrA, pwrB, gpuPlug, buildStockCables, buildOwn12v, ownLen, buildCoolerCables, buildTopCables, buildBotCables } from '../parts/cables';
 import { layoutAio, type AioLayout } from '../parts/aio';
-import { fanX0, AIR_LIFT, aioLayout as layoutOf, cornerOverlap, fansIntoPsu, endsSoft, CLASH_MIN } from '../rules/topMount';
-import { rearFans, topG, rearG, botG, TOP_OPTS, REAR_OPTS, BOT_OPTS } from '../parts/fanSet';
+import { fanX0, AIR_LIFT, aioLayout as layoutOf, cornerOverlap, fansIntoPsu, endsSoft, CLASH_MIN, REAR_FAN } from '../rules/topMount';
+import { rearFans, topG, rearG, botG, TOP_OPTS, REAR_OPTS, BOT_OPTS, setRearIntake as turnRearFans } from '../parts/fanSet';
 import { curGpu, buildGpu, socketAt } from '../parts/gpu';
-import { buildCooler, buildCooler2, coolerFlow, coolerG, coolerLabelAt } from '../parts/cooler';
+import { buildCooler, buildCooler2, coolerFlow, coolerG, coolerLabelAt, setCoolerForward } from '../parts/cooler';
 import { buildDrive } from '../parts/drives';
 import { setRamH } from '../parts/ram';
 import { topVelcro } from '../parts/board';
 import { setSlotCovers } from '../parts/chassis/rear';
-import { PHIDE, setGpuFlow, setCoolerFlow, updParticles } from '../sim/particles';
+import { PHIDE, setGpuFlow, setCoolerFlow, updParticles, setRearIntake } from '../sim/particles';
 import { lblEls, labelPos, labelsState, lblMod, LBL } from '../ui/labels';
 import { notes, rows, frontHint, custBox, topSel, setSel, coolH } from '../ui/panel';
 import { psuClash } from '../check/clash';
@@ -82,7 +82,7 @@ function applyFans(): void {
   if (top) hide.delete(LBL.top);
   else hide.add(LBL.top);
   const rearK: Record<string, Key> = { zb120: 'lblRearC', lw120: 'lblRearN', f92: 'lblRear92' };
-  lblEls[LBL.rear].textContent = s.rear === 'none' ? '' : t(rearK[s.rear]);
+  lblEls[LBL.rear].textContent = s.rear === 'none' ? '' : s.airflow === 'rearIn' ? t(rearK[s.rear]).replace(t('exhaustW'), t('intakeW')) : t(rearK[s.rear]);
   if (s.rear === 'none') hide.add(LBL.rear);
   else hide.delete(LBL.rear);
   const botK: Record<string, Key> = { zb240: 'lblBotC', lw140x2: 'lblBotN', lw120x2: 'lblBot120x2', lw140: 'lblBot140', lw120: 'lblBot120' };
@@ -91,11 +91,16 @@ function applyFans(): void {
   else hide.delete(LBL.bottom);
 
   PHIDE.front = stock || s.front === 'none';
+  PHIDE.rear = s.rear === 'none';
+  const rearIn = s.airflow === 'rearIn';
+  setRearIntake(rearIn);
+  turnRearFans(rearIn);
   setCoolerFlow(coolerFlow(s), !PHIDE.front);
   PHIDE.bottom = s.bot === 'none';
-  notes.fanNote.textContent = wiring(s)
+  const wired = wiring(s)
     .map((w, i) => (i ? (i > 1 ? ' · ' : ' ') : '') + render(w.k, w.p))
     .join('');
+  notes.fanNote.textContent = wired + (rearIn ? (wired.endsWith('.') ? '' : '.') + t('flowRearNote') : '');
 
   setSel.value = fanSetOf(s);
   (topSel.querySelector('option[value=lw140]') as HTMLOptionElement).disabled = !air;
@@ -106,6 +111,7 @@ function applyCooler(): void {
   const c = state.cooler, air = isAir();
   modG('aioW').visible = !air;
   coolerG.visible = air;
+  setCoolerForward(state.airflow === 'rearIn');
   const one = c === 'air' ? buildCooler(state.coolerH) : [];
   // Fan cables over the RAM (rebuilt with its height).
   buildCoolerCables(one, RAM.z0 + state.ramH, cab3.cooler);
@@ -118,7 +124,7 @@ function applyCooler(): void {
   rows.coolFans.style.display = c === 'air2' ? '' : 'none';
   rows.coolClr.style.display = c === 'air2' ? '' : 'none';
   rows.coolCap.style.display = c === 'air2' ? '' : 'none';
-  rows.coolRaise.style.display = c === 'air2' && state.coolFans === 2 ? '' : 'none';
+  rows.coolRaise.style.display = c === 'air2' && state.coolFans === 2 && state.airflow !== 'rearIn' ? '' : 'none'; // the raise is the front fan's, over the RAM
   lblEls[LBL.ram].textContent = state.ramH === RAM.h ? t('lblRam') : tf('lblRamH', { h: state.ramH });
 }
 
@@ -185,7 +191,7 @@ function applyAio(): void {
   const slim = !air && L === 'rear';
   for (const r of rearFans) {
     r.o.scale.z = slim ? 15 / r.t : 1;
-    r.o.position.x = slim ? (1 + 7.5) / 100 - 1.85 : r.x0;
+    r.o.position.x = slim ? (REAR_FAN.x0 + 7.5) / 100 - 1.85 : r.x0;
   }
   if (slim && (state.rear === 'zb120' || state.rear === 'lw120')) lblEls[LBL.rear].textContent += t('slim');
   if (!pumpTxt) {

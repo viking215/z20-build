@@ -9,7 +9,7 @@ import {
   RAIL_COL, SHEET, IO_Z, FLOOR_Y, type FanMount, type Plate, type Pt3, type P2,
 } from '../../src/rules/psuMount';
 import { overlap, depth, dualBoxes, dualParts, DUAL, GLASS_Z, FLOOR, type Box } from '../../src/rules/geom';
-import { DEFAULT, type Pos } from '../../src/config/state';
+import { OWNER, type Pos } from '../../src/config/state';
 
 const POS: Pos[] = ['P1', 'P2', 'P3', 'P4'];
 const LENS = [130, 140, 150, 160, 170, 180];
@@ -76,7 +76,7 @@ describe('block positions (straight side views 5.S, 8.A.4s; 3.B.1)', () => {
     expect(cableNeed({ psu: 'ATX', pos: 'P4', atxLen: 170 }).y0).toBeGreaterThan(FLOOR_Y);
   });
   it('3.B.1 / 3.A.4: the front I/O module reaches z 30, so an ATX whose bottom comes below its top (y 89.5) runs 2.5 mm into it', () => {
-    expect(IO_Z).toEqual([6, 30]);
+    expect(IO_Z).toEqual([2, 30]);
     const hits: Record<string, number> = {};
     for (const m of mounts()) {
       const g = psuGeom(m), o = Object.values(IO).map((b) => overlap(g, b)).filter((b): b is Box => !!b);
@@ -110,8 +110,8 @@ describe('bay steel round the PSU (bay.ts, fig 10.1)', () => {
     expect(zb).toBeCloseTo(RAIL_Z, 6);
   });
   it('the slanted web rises from the tray plane to the rails at 62°', () => {
-    expect(webZ(250)).toBe(5.1);
-    expect(webZ(255.3)).toBe(5.1);
+    expect(webZ(250)).toBe(1);
+    expect(webZ(255.3)).toBe(1);
     expect(webZ(269.4)).toBeCloseTo(RAIL_Z, 9);
     expect(webZ(280)).toBe(RAIL_Z);
     expect((webZ(266) - webZ(262)) / 4).toBeCloseTo(Math.tan((62 * Math.PI) / 180), 9);
@@ -478,7 +478,7 @@ describe('stock cable routes', () => {
     for (const m of mounts())
       for (const sock of SOCKS)
         for (const coolRaise of [0, DUAL.raiseMax]) {
-          const d = dualBoxes({ ...DEFAULT, cooler: 'air2', coolRaise }), r = stockRoutes(m, sock, AC).v12;
+          const d = dualBoxes({ ...OWNER, cooler: 'air2', coolRaise }), r = stockRoutes(m, sock, AC).v12;
           for (const p of samples(r.pts))
             if (dualParts(d).some((b) => overlap(ptBox(p, r.r), b)) && bad.length < 5) bad.push(`${JSON.stringify(m)} ${p.toArray().map((v) => v.toFixed(1))}`);
         }

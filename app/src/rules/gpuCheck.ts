@@ -4,7 +4,7 @@
 import type { State } from '../config/state';
 import type { Key } from '../i18n/ru';
 import { type Gpu, OWN_PSU_W } from './gpus';
-import { BOT, DRIVE, OWN_PSU, SLOT, CARD_TOP, FLOOR, cardBox, overlap, depth, psuBoxes, psuGeom, partHits, WARN_HITS, type Box } from './geom';
+import { BOT, DRIVE, OWN_PSU, SLOT, CARD_TOP, FLOOR, cardBox, overlap, depth, psuBoxes, psuGeom, partHits, WARN_HITS, GLASS_Z, type Box } from './geom';
 import { topRow, inTable, tableLim, ROW_KEY, type Line, type Param } from './manual';
 
 export interface Limit { lim: number; why: Key; p?: Record<string, Param> }
@@ -66,8 +66,8 @@ export function gpuChecks(s: State, c: Gpu): GpuResult {
       L.push({ lvl: 'bad', k: 'drvHit', p: { g: r1(depth(o)) } });
     }
   }
-  // Glass at z 183.5, card edge at 17.4 + H.
-  const gg = r1(183.5 - 17.4 - c.H), glassBad = gg < c.need;
+  // Glass's inner face at GLASS_Z, card edge at 17.4 + H.
+  const gg = r1(GLASS_Z - 17.4 - c.H), glassBad = gg < c.need;
   if (glassBad) { bad = true; L.push({ lvl: 'bad', k: 'glBad', p: { H: c.H, g: gg, need: c.need } }); }
   else L.push({ lvl: 'ok', k: 'glOk', p: { H: c.H, g: gg, need: c.need } });
   // Power (NVIDIA spec): own layouts have the 750 W SFX.

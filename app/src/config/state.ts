@@ -11,6 +11,9 @@ export type TopFan = 'zb240' | 'lw120' | 'lw140' | 'none';
 export type RearFan = 'zb120' | 'lw120' | 'f92' | 'none';
 export type BotFan = 'zb240' | 'lw140x2' | 'lw120x2' | 'lw140' | 'lw120' | 'none';
 export type FrontFan = 'lw140' | 'none';
+/** Airflow: 'std' — rear fan exhaust; 'rearIn' — rear fan intake through the CPU cooler, top fans exhaust, bottom
+ *  intake (the owner's scheme for a PSU at the front). */
+export type Airflow = 'std' | 'rearIn';
 /** Manual ch. 6–7: 2.5" SSD on the side or on the bottom, 3.5" HDD standard (7.A) or additional (7.B) mode. */
 export type Drive = 'none' | 'ssdSide' | 'ssdBot' | 'hddStd' | 'hddAdd';
 /** Manual ch. 9: graphics card support bracket, standard (9.A) or low (9.B) position. */
@@ -46,6 +49,7 @@ export interface State {
   rear: RearFan;
   bot: BotFan;
   front: FrontFan;
+  airflow: Airflow;
   gpu: string;
   /** Case PCIe slot of the card (manual p. 11): 1 = top, 2 = one slot lower. */
   slot: Slot;
@@ -59,9 +63,9 @@ export interface State {
 }
 
 export const DEFAULT: State = {
-  psu: 'A',
+  psu: 'SFXV', // SFX on the stock bracket through adapter S (manual 3.A): the classic layout, at P3 (owner, 21.12.2026; his own layouts are A and B)
   atxLen: 140,
-  pos: 'P2',
+  pos: 'P3',
   psuFan: 'out',
   cooler: 'aio',
   coolerH: 155,
@@ -75,7 +79,8 @@ export const DEFAULT: State = {
   rear: 'zb120',
   bot: 'zb240',
   front: 'lw140',
-  gpu: 'fe5070',
+  airflow: 'std',
+  gpu: 'fe5080',
   slot: 1,
   drive: 'none',
   gpuSup: 'none',
@@ -84,6 +89,10 @@ export const DEFAULT: State = {
   cH: 120,
   cT: 50,
 };
+
+/** The owner's own build: his PSU layout A (SFX on the floor; position P2 in the stock modes) and the RTX 5070 FE, the
+ *  rest as DEFAULT (which it was until 21.12.2026). The unit tests check his build with it. */
+export const OWNER: State = { ...DEFAULT, psu: 'A', pos: 'P2', gpu: 'fe5070' };
 
 export const state: State = { ...DEFAULT };
 
@@ -162,6 +171,7 @@ export const CHOICES: Partial<Record<keyof State, readonly (string | number)[]>>
   rear: ['zb120', 'lw120', 'f92', 'none'],
   bot: ['zb240', 'lw140x2', 'lw120x2', 'lw140', 'lw120', 'none'],
   front: ['lw140', 'none'],
+  airflow: ['std', 'rearIn'],
   slot: [1, 2],
   drive: ['none', 'ssdSide', 'ssdBot', 'hddStd', 'hddAdd'],
   gpuSup: ['none', 'std', 'low'],

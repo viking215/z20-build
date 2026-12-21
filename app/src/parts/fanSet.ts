@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { modG, spins, mm, V } from '../core/world';
 import { makeFan, makeZB, LW_HALF, ZB_HALF } from './fans';
 import { topScrews } from './chassis/topBracket';
-import { FAN_ZC, FAN_TOP, AIR_LIFT, fanX0, fanHoles } from '../rules/topMount';
+import { FAN_ZC, FAN_TOP, AIR_LIFT, fanX0, fanHoles, REAR_FAN } from '../rules/topMount';
 import { FAN120, FAN92 } from './chassis/rear';
 import type { TopFan, RearFan, BotFan } from '../config/state';
 import { BOT, screwHoles, FAN_SCREW, type BotSpec } from '../rules/geom';
@@ -15,6 +15,12 @@ import { BOT, screwHoles, FAN_SCREW, type BotSpec } from '../rules/geom';
 export interface RearFan3 { o: THREE.Object3D; t: number; x0: number }
 /** Rear fans that the 'rear' AIO layout squeezes to 15 mm (thickness in mm). The 92 clears the tubes. */
 export const rearFans: RearFan3[] = [];
+/** Rear fans turned round in place for intake (State.airflow), and their hub dots (own materials, recoloured). */
+const rearYaw: THREE.Object3D[] = [], rearDots: THREE.Material[] = [];
+export function setRearIntake(on: boolean): void {
+  for (const o of rearYaw) o.rotation.y = on ? -Math.PI / 2 : Math.PI / 2;
+  for (const m of rearDots) (m as THREE.MeshBasicMaterial).color.setHex(on ? 0x378add : 0xd85a30);
+}
 
 export const TOP_OPTS: TopFan[] = ['zb240', 'lw120', 'lw140', 'none'];
 export const REAR_OPTS: RearFan[] = ['zb120', 'lw120', 'f92', 'none'];
@@ -130,30 +136,30 @@ export function buildFans(): void {
   modG('fanF').add(f3.g);
 
   // Rear: centres on the wall's fan slots (chassis/rear.ts: z from the maker's straight rear view E1, y from figs
-  // 8.B.1 / 1.4.1), frames from x ~1.
+  // 8.B.1 / 1.4.1), frames from the wall's inner face (rules/topMount.ts REAR_FAN.x0).
   const f4 = lw(0.53, 'out');
   f4.g.rotation.y = Math.PI / 2;
-  f4.g.position.copy(V(14.3, FAN120.y, FAN120.z)); // its rubber pads 0.2 mm off the wall
+  f4.g.position.copy(V(REAR_FAN.x0 + 13.3, FAN120.y, FAN120.z)); // its rubber pads 0.2 mm off the wall
   spins.push({ bl: f4.bl, spd: 4 });
   rearG('lw120').add(f4.g);
   const zbR = makeZB(1, 1.2, { sem: 'out', spd: 4 });
   zbR.rotation.y = Math.PI / 2;
   // Hub ring from x 0.3; frame 121.8 wide, so 0.2 toward the mesh side to keep 0.3 off the glass (slots 4.4 wide).
-  zbR.position.copy(V(15.5, FAN120.y, FAN120.z - 0.2));
+  zbR.position.copy(V(REAR_FAN.x0 + 14.5, FAN120.y, FAN120.z - 0.2));
   zbR.add(...holes(0.525, 0.296)); // 105 mm pattern (per spec); the ZB model draws none
   rearG('zb120').add(zbR);
-  // 92 mm, generic (x 1…26), holes 82.5 apart (per spec) on the 120's left slots and the 92 slots.
+  // 92 mm, generic (25 deep from the wall's inner face), holes 82.5 apart (per spec) on the 120's left slots and the 92 slots.
   const g92 = rearG('f92');
   const b = 46; // half of 92
-  mm(1, 26, FAN92.y - b, FAN92.y + b, FAN92.z - b, FAN92.z + b, 0x232323, g92).material = new THREE.MeshStandardMaterial({ color: 0x232323, roughness: 0.8, transparent: true, opacity: 0.35 });
+  mm(REAR_FAN.x0, REAR_FAN.x0 + 25, FAN92.y - b, FAN92.y + b, FAN92.z - b, FAN92.z + b, 0x232323, g92).material = new THREE.MeshStandardMaterial({ color: 0x232323, roughness: 0.8, transparent: true, opacity: 0.35 });
   const h92 = new THREE.Group();
   h92.rotation.y = Math.PI / 2;
-  h92.position.copy(V(13.5, FAN92.y, FAN92.z));
+  h92.position.copy(V(REAR_FAN.x0 + 12.5, FAN92.y, FAN92.z));
   h92.add(...holes(0.4125, 0.258));
   g92.add(h92);
   const f92 = makeFan(0.4, { style: 'plain', blades: 7 });
   f92.g.rotation.y = Math.PI / 2;
-  f92.g.position.copy(V(14, FAN92.y, FAN92.z));
+  f92.g.position.copy(V(REAR_FAN.x0 + 13, FAN92.y, FAN92.z));
   spins.push({ bl: f92.bl, spd: 4 });
   g92.add(f92.g);
 
@@ -163,4 +169,13 @@ export function buildFans(): void {
   modG('fanR');
 
   rearFans.push({ o: f4.g, t: 25, x0: f4.g.position.x }, { o: zbR, t: 28, x0: zbR.position.x });
+  rearYaw.push(f4.g, zbR, f92.g);
+  for (const o of [f4.g, zbR])
+    o.traverse((m) => {
+      const mat = (m as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+      if (mat && !Array.isArray(mat) && mat.color && mat.color.getHex() === 0xd85a30) {
+        (m as THREE.Mesh).material = mat.clone();
+        rearDots.push((m as THREE.Mesh).material as THREE.Material);
+      }
+    });
 }

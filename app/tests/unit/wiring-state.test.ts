@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { wiring } from '../../src/rules/wiring';
-import { DEFAULT, FAN_SETS, fanSetOf, isStock, stateFromHash, stateToHash, normalize, type State } from '../../src/config/state';
+import { DEFAULT, OWNER, FAN_SETS, fanSetOf, isStock, stateFromHash, stateToHash, normalize, type State } from '../../src/config/state';
 
-const S = (o: Partial<State> = {}): State => ({ ...DEFAULT, ...o });
+const S = (o: Partial<State> = {}): State => ({ ...OWNER, ...o });
 const ks = (s: State) => wiring(s).map((w) => w.k);
 
 describe('wiring', () => {
@@ -40,7 +40,9 @@ describe('state', () => {
   it('stock mounts', () => {
     expect(isStock({ psu: 'A' })).toBe(false);
     expect(isStock({ psu: 'SFXS' })).toBe(true);
-    expect(isStock()).toBe(false);
+    expect(isStock()).toBe(true); // the default: SFX on the stock bracket
+    expect(isStock(OWNER)).toBe(false);
+    expect([DEFAULT.psu, DEFAULT.pos, DEFAULT.gpu, OWNER.psu, OWNER.pos, OWNER.gpu]).toEqual(['SFXV', 'P3', 'fe5080', 'A', 'P2', 'fe5070']);
   });
   it('configuration from the address', () => {
     const h = (o: unknown) => '#s=' + encodeURIComponent(JSON.stringify(o));
@@ -52,12 +54,14 @@ describe('state', () => {
     expect(stateFromHash('#other')).toEqual({});
     expect(stateFromHash('')).toEqual({});
     expect(stateFromHash(h({ gpu: 'xyz' }))).toEqual({});
+    expect(stateFromHash(h({ airflow: 'rearIn' }))).toEqual({ airflow: 'rearIn' });
+    expect(stateFromHash(h({ airflow: 'up' }))).toEqual({});
     expect(stateFromHash(h({ gpu: 'custom', cL: 300, cH: 130, cT: 60 }))).toEqual({ gpu: 'custom', cL: 300, cH: 130, cT: 60 });
   });
   it('configuration to the address and back', () => {
     expect(stateToHash(DEFAULT)).toBe('');
-    const s = { ...DEFAULT, psu: 'ATX', pos: 'P3', gpu: 'custom', cT: 61.5 } as const;
-    expect(stateToHash(s)).toBe('#s=' + encodeURIComponent('{"psu":"ATX","pos":"P3","gpu":"custom","cT":61.5}'));
+    const s = { ...DEFAULT, psu: 'ATX', pos: 'P1', gpu: 'custom', cT: 61.5 } as const;
+    expect(stateToHash(s)).toBe('#s=' + encodeURIComponent('{"psu":"ATX","pos":"P1","gpu":"custom","cT":61.5}'));
     expect({ ...DEFAULT, ...stateFromHash(stateToHash(s)) }).toEqual(s);
   });
   it('the 240 AIO takes 120 fans only', () => {

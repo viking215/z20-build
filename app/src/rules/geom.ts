@@ -3,6 +3,7 @@
 import type { State, BotFan, Drive, Slot } from '../config/state';
 import { FAN_ROWS, FEET, FOOT_D, slotAt } from './floor';
 import { topFanBox, aioLayout } from './topMount';
+import { GLASS_Z } from './wall';
 
 export interface Box { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
 
@@ -298,14 +299,14 @@ export function supportBoxes(c: CardDims, slot: Slot, low: boolean): SupBoxes {
 /** Base of the support bracket to the lowest pad position: 23.5 mm standard (9.A), 8.5 mm low (9.B), manual p. 26. */
 export const SUP_MIN = { std: 23.5, low: 8.5 } as const;
 
-/** Inner face of the glass, mm. */
-export const GLASS_Z = 183.5;
+/** Inner face of the glass, mm (rules/wall.ts). */
+export { GLASS_Z };
 const GLASS: Box = { x0: 0, x1: 370, y0: 0, y1: 295, z0: GLASS_Z, z1: 300 };
 /** Air cooler limit for AMD (manual p. 2; 164 mm for Intel). The build has a Ryzen. */
 export const COOLER_MAX = 163;
 /** Top of the CPU lid, mm from the mesh panel (the pump's bottom face). */
 export const COOLER_IHS = 21.8;
-/** Room from the CPU lid to the glass in the model: 161.7, 1.3 short of the manual's 163 (board, socket and glass
+/** Room from the CPU lid to the glass in the model: 161.2, 1.8 short of the manual's 163 (board, socket and glass
  *  heights not measured); a cooler drawn taller goes into the glass. */
 export const GLASS_ROOM = r2(GLASS_Z - COOLER_IHS);
 /** Top face of the board, mm (parts/board.ts PCB z 12.6…14.2). */
@@ -344,8 +345,9 @@ export const DUAL = {
   /** Front fan raise on its clips: 13, pcbuildhelper.com for the PA120 SE (42 → ~55 one notch up; unverified). */
   raiseMax: 13,
 } as const;
-export type DualState = Pick<State, 'coolerH2' | 'coolFans' | 'coolRaise' | 'coolClr' | 'coolCap'>;
-export interface DualBoxes { rear: Box; front: Box; caps: Box[]; mid: Box; fan: Box | null; h: number; clr: number; top: number }
+export type DualState = Pick<State, 'coolerH2' | 'coolFans' | 'coolRaise' | 'coolClr' | 'coolCap'> & Partial<Pick<State, 'airflow'>>;
+/** fan: the second (outer) fan; back: it sits on the rear stack's rear face (rear fan on intake). */
+export interface DualBoxes { rear: Box; front: Box; caps: Box[]; mid: Box; fan: Box | null; back: boolean; h: number; clr: number; top: number }
 /** Largest RAM clearance with the fans within the cooler's height h (a maker's height includes the fans), mm. */
 export const clrTop = (h: number): number => Math.floor((COOLER_IHS + Math.max(h, DUAL.hMin) - DUAL.fan - RAM.z0) * 10 + 1e-6) / 10;
 /** Dual tower: both fin stacks; the pipe ends over them, or the covers (coolCap: dark covers on both stacks in the
@@ -353,7 +355,10 @@ export const clrTop = (h: number): number => Math.floor((COOLER_IHS + Math.max(h
  *  the top, assumption); the front fan (2 fans) with its bottom at the clearance over the RAM's bottom edge, raised
  *  by coolRaise; the middle fan level with it unraised, but not lower than the spring screw nor over h. Also the
  *  height h (from the CPU lid, at least DUAL.hMin), the clearance used (at most clrTop(h)) and the overall top above
- *  the lid (only a raised front fan sticks out over h). */
+ *  the lid (only a raised front fan sticks out over h). With the rear fan on intake (airflow 'rearIn') the air comes
+ *  from the rear, so the second fan goes on the rear stack's rear face and pushes it into the fins (owner,
+ *  21.12.2026): level with the middle fan, no raise (no RAM under it; the board's VRM heatsink there is drawn 46.2
+ *  high, an estimate, the fan's bottom is at 47.5 or higher). */
 export function dualBoxes(s: DualState): DualBoxes {
   const D = DUAL, h = Math.max(s.coolerH2, D.hMin), zc = COOLER_IHS + h, zf = zc - D.cap, x0 = CPU.x - D.depth / 2;
   const st = (a: number): Box => ({ x0: a, x1: a + D.stack, y0: CPU.y - D.width / 2, y1: CPU.y + D.width / 2, z0: COOLER_IHS + D.fin0, z1: zf });
@@ -361,20 +366,23 @@ export function dualBoxes(s: DualState): DualBoxes {
   const cap = (a: number): Box =>
     s.coolCap ? { ...st(a), z0: zf, z1: zc } : { x0: a + xm - D.pipeD / 2, x1: a + xm + D.pipeD / 2, y0: CPU.y - py, y1: CPU.y + py, z0: zf, z1: zc };
   const fan = (a: number, z: number): Box => ({ x0: a, x1: a + D.fanT, y0: CPU.y - D.fan / 2, y1: CPU.y + D.fan / 2, z0: z, z1: z + D.fan });
-  const r = s.coolFans === 2 ? Math.min(Math.max(s.coolRaise, 0), D.raiseMax) : 0, clr = Math.min(s.coolClr, clrTop(h)), fz = r2(RAM.z0 + clr);
-  const mid = fan(CPU.x - D.fanT / 2, r2(Math.min(Math.max(fz, COOLER_IHS + D.screw), zc - D.fan))), front = s.coolFans === 2 ? fan(x0 + D.depth, r2(fz + r)) : null;
+  const back = s.coolFans === 2 && s.airflow === 'rearIn';
+  const r = s.coolFans === 2 && !back ? Math.min(Math.max(s.coolRaise, 0), D.raiseMax) : 0, clr = Math.min(s.coolClr, clrTop(h)), fz = r2(RAM.z0 + clr);
+  const mid = fan(CPU.x - D.fanT / 2, r2(Math.min(Math.max(fz, COOLER_IHS + D.screw), zc - D.fan)));
+  const front = s.coolFans !== 2 ? null : back ? fan(x0 - D.fanT, mid.z0) : fan(x0 + D.depth, r2(fz + r));
   const top = r2(Math.max(h, front ? front.z1 - COOLER_IHS : 0));
-  return { rear: st(x0), front: st(x0 + D.depth - D.stack), caps: [cap(x0), cap(x0 + D.depth - D.stack)], mid, fan: front, h, clr, top };
+  return { rear: st(x0), front: st(x0 + D.depth - D.stack), caps: [cap(x0), cap(x0 + D.depth - D.stack)], mid, fan: front, back, h, clr, top };
 }
 /** Every part of the dual tower as a box (fins, pipe ends or covers, fans). */
 export const dualParts = (d: DualBoxes): Box[] => [d.rear, d.front, ...d.caps, d.mid, ...(d.fan ? [d.fan] : [])];
 /** Tower cooler (single or dual): its overall height above the CPU lid, mm. */
 export const coolTop = (s: Pick<State, 'cooler' | 'coolerH'> & DualState): number => (s.cooler === 'air2' ? dualBoxes(s).top : s.coolerH);
 
-/** Dual tower: the front fan's bottom over the RAM top, mm (negative: it sits on the modules); null without that fan. */
+/** Dual tower: the front fan's bottom over the RAM top, mm (negative: it sits on the modules); null without that fan
+ *  or with it on the rear face. */
 export const ramGap = (s: DualState & Pick<State, 'ramH'>): number | null => {
-  const f = dualBoxes(s).fan;
-  return f && r2(f.z0 - RAM.z0 - s.ramH);
+  const d = dualBoxes(s);
+  return d.fan && !d.back ? r2(d.fan.z0 - RAM.z0 - s.ramH) : null;
 };
 /** How much more the front fan may rise: its clips (DUAL.raiseMax) and the glass (GLASS_ROOM), mm. */
 export const raiseLeft = (s: DualState): number => {

@@ -179,8 +179,8 @@ export function buildPowerCables(): void {
 /**
  * Own layouts' CPU 8-pin route: straight up the front channel next to the mesh, under the Velcro straps (manual
  * p. 28), over the top edge of the slanted web (y 271.5, chassis/bay.ts; as the stock route, rules/psuMount.ts), then
- * along the top edge of the tray above the board and down into the EPS from above (p. 12). Not behind the tray: the
- * gap there is ~4 mm (assumed, not measured; reviews say there is no room for cables).
+ * along the top edge of the tray above the board and down into the EPS from above (p. 12). Not behind the tray: there
+ * is no gap there, the tray is flush with the shell and the flat mesh panel lies on it (owner).
  */
 const UP_FRONT: Pt[] = [[292, 140, 9], [288, 200, 10], [282, 262, 12], [276, 278, 14], [256, 277.5, 16]];
 /** AC extension from the inlet's inside lead (chassis/rear.ts C14_PLUG) into the cable cover at the top of the tray

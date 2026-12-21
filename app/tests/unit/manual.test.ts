@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TABLE, LENS, tableLim, topRow, rowGuess, inTable, okPos, botAllowed, compat, COOLER_MAX } from '../../src/rules/manual';
-import { DEFAULT, type State, type Drive, type BotFan } from '../../src/config/state';
+import { OWNER, type State, type Drive, type BotFan } from '../../src/config/state';
 
-const S = (o: Partial<State> = {}): State => ({ ...DEFAULT, ...o });
+const S = (o: Partial<State> = {}): State => ({ ...OWNER, ...o });
 const keys = (s: State, card = { L: 242, H: 112, T: 40 }) => compat(s, card).map((l) => l.k);
 
 describe('p. 11 table', () => {
@@ -79,10 +79,10 @@ describe('compatibility lines', () => {
     expect(keys(S({ cooler: 'air', top: 'lw140' }))).not.toContain('cTop140Aio');
   });
   it('air cooler height and the row guess', () => {
-    expect(keys(S({ cooler: 'air', coolerH: 161.7 }))).toContain('cCoolOk');
-    // Within the manual's limit but past the model's room to the glass (161.7): a warning with the reason, no ✗.
+    expect(keys(S({ cooler: 'air', coolerH: 161.2 }))).toContain('cCoolOk');
+    // Within the manual's limit but past the model's room to the glass (161.2): a warning with the reason, no ✗.
     const L = compat(S({ cooler: 'air', coolerH: COOLER_MAX }), { L: 242, H: 112, T: 40 });
-    expect(L.find((l) => l.k === 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: 163, room: 161.7, g: 1.3 } });
+    expect(L.find((l) => l.k === 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: 163, room: 161.2, g: 1.8 } });
     expect(L.some((l) => l.lvl === 'bad')).toBe(false);
     expect(keys(S({ cooler: 'air', coolerH: COOLER_MAX + 1 }))).toContain('cCoolBad');
     expect(keys(S({ cooler: 'air', coolerH: COOLER_MAX + 1 }))).not.toContain('cCoolModel');

@@ -3,6 +3,7 @@
 // parts/aio.ts and parts/fanSet.ts place the radiator and the fans with it.
 import { BAFFLE, BAFFLE_Z } from './baffle';
 import type { Box } from './geom';
+import { REAR_WALL, GLASS_Z } from './wall';
 import type { State } from '../config/state';
 
 /** Plate, 1 mm steel. Top 292: the line drawn 1.1 mm under the shell's inner face in the straight side views (figs
@@ -12,8 +13,15 @@ export const PLATE = { y0: 291, y1: 292 } as const;
 export const LIP_Y = 280.4;
 /** Rear bend, concentric with the shell's R8 corner (inner radius 6 about x 8, y 287): radii 4…5, 1 mm off the shell. */
 export const BEND = { x: 8, y: 287, r0: 4, r1: 5 } as const;
-/** Tray-side tab 0.2 mm off the tray (inner face z 6.1), lip 0.2 mm off the glass (inner face 183.5); 1 mm steel. */
-export const TAB_Z = 6.3, LIP_Z = 183.3, STEEL = 1;
+/** Lip's rear corner, a flat tab cut closer to the shell than the bends behind it. The owner's glass-side photo of his
+ *  case (glass off, 9.55 px/mm on the glass studs; the top panel's 2 mm edge reads 1.75 there): the dark groove
+ *  between the lip and the shell is 0.5…0.6 wide down the rear edge and round the corner as far as x 18.4 (±0.5),
+ *  where the lip's top edge steps down; from there on it is 1.1 (the plate's line, PLATE). So: rear edge and corner
+ *  arc 0.5 off the shell's inner faces (x 2, R6 about BEND's centre, y 293), top y 292.5 as far as x 18.4. */
+export const LIP_TAB = { x0: 2.5, r: 5.5, y1: 292.5, x1: 18.4 } as const;
+/** Tray-side tab 0.2 mm off the tray (inner face z 2, chassis/tray.ts TRAY.z1), lip 0.2 mm off the glass (inner face
+ *  rules/wall.ts GLASS_Z); 1 mm steel. */
+export const TAB_Z = 2.2, LIP_Z = Math.round((GLASS_Z - 0.2) * 10) / 10, STEEL = 1;
 /** Lip's front end: x 311 (fig 10.1, straight glass-side view, ±0.5), 0.5 behind the baffle's rear edge (x 311.5):
  *  the lip lies in front of the baffle's plane, so it has to stop short of it. */
 export const LIP_X1 = 311;
@@ -31,7 +39,7 @@ export const HEAD = { d: 6.9, h: 1.2, mark: 0.05 } as const, SHANK_D = 3;
 export const THREAD_HOLE = SHANK_D + 0.2;
 
 /** Front tab: bent down from the plate's front glass-side corner, parallel to the glass, behind the baffle. It cannot
- *  lie in the lip's plane (z 182.3…183.3): the baffle's plate (z 181.5…182.5) is there from x 311.5 on, and the
+ *  lie in the lip's plane: the baffle's plate (the same plane, flush with the lip: the lip stops at x 311, the plate starts at 311.5) is there from x 311.5 on, and the
  *  baffle comes off first (manual 1.2 → 1.4), so whatever holds the bracket at the front is behind it; fig 1.2 shows
  *  the tab with its screw once the baffle is off, fig 11.6 with the baffle on shows nothing there. x, y: fig 10.1
  *  (straight glass-side view, ±0.5): the tab x 312.8…322.9 down to the lip's line, the screw at (318.9, 284.0) (fig
@@ -86,13 +94,13 @@ export const SLOT_X: [number, number][] = [[8.2, 57.3], [65.8, 105.3], [113.65, 
 /** Rows: three on the tray side 10 mm apart and one on the glass side; spacings as drawn (fig 1.4.3: 10, 10,
  *  105.05 from C to G, ±0.5). The drawing puts the edge of slot G ≈ 2 mm from the lip's bend (G ≈ 178.3…178.5),
  *  where no 240 radiator, 120 or 140 fan could use it (they would run 5–8 mm into the lip): a plain 120 / 140 frame
- *  needs G ≤ 174.6, i.e. ≥ 3.9 mm nearer the tray. The field is placed so a 124.8 wide frame (the ZB-240 as first
- *  drawn, with its side light) clears the lip when raised onto the plate and the RAM's diffuser (top z 57.2,
- *  parts/ram.ts) under the radiator, by 0.15 mm each (assumption): ≈ 6–6.3 mm nearer the tray than drawn (a second
- *  rectification of fig 1.4.3 read 6.35…7.25). The ZB-240 as drawn now (FRAME, 123.3) clears both by 0.9. */
-export const ROWS = { A: 47.25, B: 57.25, C: 67.25, G: 172.25 } as const;
+ *  needs G ≤ 174.6, i.e. ≥ 3.9 mm nearer the tray. The field is placed midway between the lip's inner face (z 181.8
+ *  with the 3 mm glass) and the RAM's diffuser (top z 57.2, parts/ram.ts) under the radiator (assumption): 6 mm nearer
+ *  the tray than drawn (a second rectification of fig 1.4.3 read 6.35…7.25). The 124 mm radiator clears both by 0.3,
+ *  the ZB-240 as drawn (FRAME, 123.3) by 0.65. (With the glass taken 2.5 mm the rows were 0.25 nearer the glass.) */
+export const ROWS = { A: 47, B: 57, C: 67, G: 172 } as const;
 /** How much nearer the tray than drawn the rows are placed (the assumption above), mm. */
-export const ROWS_SHIFT = 5.75;
+export const ROWS_SHIFT = 6;
 
 /** Fan sizes and their hole spacing (per spec): 120 → 105 × 105, 140 → 124.5 × 124.5. A 240 radiator and a dual
  *  frame (ZB-240) carry the 120 pattern twice at 120 mm pitch. */
@@ -188,7 +196,7 @@ export function topFanBox(top: 'zb240' | 'lw120', L: Layout, back = 0): Box {
 /** Rear 120 as the model places it (Z20_PROJECT.md parts table; parts/fanSet.ts): from the rear wall's inner face
  *  x 1, centre y 177, z 122.5 (not measured); with the tubes to the rear (layout 'rear') the model's slim one, 15
  *  deep (assumption, config/apply.ts). */
-export const REAR_FAN = { x0: 1, y: 177, z: 122.5, size: 120, slim: 15 } as const;
+export const REAR_FAN = { x0: REAR_WALL, y: 177, z: 122.5, size: 120, slim: 15 } as const;
 export function rearFanBox(rear: 'zb120' | 'lw120', slim = false): Box {
   const zb = rear === 'zb120', p = FRAME.proud, s = zb ? p : 0, h = REAR_FAN.size / 2 + s;
   const t = slim ? REAR_FAN.slim : zb ? FRAME.zbT : FRAME.lwT;

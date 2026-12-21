@@ -14,10 +14,17 @@ export const coolerG = modG('cooler');
 
 const finMat = () => new THREE.MeshStandardMaterial({ color: 0xc8cacd, roughness: 0.4, metalness: 0.7, transparent: true, opacity: 0.85 });
 const pipeMat = () => new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.35, metalness: 0.8 });
-/** 120 fan on a stack face, axis along x, taking air from the front (+x) and blowing to the rear. */
+/** Fans' yaw: π/2 takes air from the front (+x) and blows to the rear; −π/2 (rear fan on intake, State.airflow
+ *  'rearIn') turns them round to blow forward, and the outer fan goes to the rear face, where that air comes in
+ *  (owner, 21.12.2026; the dual tower's place: rules/geom.ts dualBoxes). */
+let yaw = Math.PI / 2;
+export function setCoolerForward(on: boolean): void {
+  yaw = on ? -Math.PI / 2 : Math.PI / 2;
+}
+/** 120 fan on a stack face, axis along x, taking air from the front (+x) and blowing to the rear (see yaw). */
 function coolFan(x: number, z: number, phase: number): void {
   const f = makeFan(0.53, { style: 'lw', blades: 7, sem: 'in', phase });
-  f.g.rotation.y = Math.PI / 2;
+  f.g.rotation.y = yaw;
   f.g.position.copy(V(x, CPU.y, z));
   spins.push({ bl: f.bl, spd: 4, tag: coolerG });
   coolerG.add(f.g);
@@ -48,12 +55,13 @@ export function buildCooler(h: number): Pt[] {
   const size = [120, 92, 80, 70, 60, 50, 40].find((s) => s <= top - z0), zc = (z0 + top) / 2;
   if (!size) return [];
   const f = makeFan((size / 100 - 0.14) / 2, { style: 'lw', blades: 7, sem: 'in', phase: 0.33 });
-  f.g.rotation.y = Math.PI / 2;
-  f.g.position.copy(V(cx + 25 + 12.5, cy, zc));
+  const fx = cx + (yaw < 0 ? -1 : 1) * (25 + 12.5); // on the face the air comes in at
+  f.g.rotation.y = yaw;
+  f.g.position.copy(V(fx, cy, zc));
   spins.push({ bl: f.bl, spd: 4, tag: coolerG });
   coolerG.add(f.g);
   // Its cable leaves the frame's top edge (inside the wall, a quarter of the size towards the board).
-  return [[cx + 25 + 12.5, cy + size / 2 - 1.6, zc - size / 4]];
+  return [[fx, cy + size / 2 - 1.6, zc - size / 4]];
 }
 
 /** Fin pitch drawn, mm (the real stacks have ~2 mm; every few fins shown). */
@@ -126,9 +134,12 @@ export function buildCooler2(s: DualState): Pt[] {
 /** Where the air goes through the fins (for the particles), mm. */
 export function coolerFlow(s: Pick<State, 'cooler' | 'coolerH'> & DualState): Box | null {
   if (s.cooler === 'aio') return null;
-  if (s.cooler === 'air') return { ...coolerBox(s.coolerH), z0: IHS + 22 };
-  const d = dualBoxes(s);
-  return { x0: d.rear.x0, x1: (d.fan ?? d.front).x1, y0: d.mid.y0, y1: d.mid.y1, z0: d.rear.z0, z1: d.rear.z1 };
+  if (s.cooler === 'air') {
+    const b = coolerBox(s.coolerH), dx = s.airflow === 'rearIn' ? -DUAL.fanT : 0; // the fan on the rear face
+    return { ...b, x0: b.x0 + dx, x1: b.x1 + dx, z0: IHS + 22 };
+  }
+  const d = dualBoxes(s), f = d.fan ?? d.front;
+  return { x0: Math.min(d.rear.x0, f.x0), x1: Math.max(d.front.x1, f.x1), y0: d.mid.y0, y1: d.mid.y1, z0: d.rear.z0, z1: d.rear.z1 };
 }
 
 /** Point for the label above the cooler (h: its overall height above the CPU lid). */

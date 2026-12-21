@@ -1,7 +1,7 @@
 // Every combination of the panel (with a few extreme own cards): what the model draws red must be
 // explained by a ✗ line, and the texts must not promise a red zone that is not there.
 import { describe, it, expect } from 'vitest';
-import { DEFAULT, CHOICES, type State } from '../../src/config/state';
+import { OWNER, CHOICES, type State } from '../../src/config/state';
 import { GPUS, type Gpu } from '../../src/rules/gpus';
 import { gpuChecks, cardClashes, partClashes, partWarns } from '../../src/rules/gpuCheck';
 import { compat } from '../../src/rules/manual';
@@ -27,7 +27,7 @@ function* layouts(): Generator<Partial<State>> {
 function* all(): Generator<[State, Gpu]> {
   for (const l of layouts())
     for (const bot of C.bot) for (const drive of C.drive) for (const gpuSup of C.gpuSup) for (const slot of C.slot)
-      for (const c of CARDS) yield [{ ...DEFAULT, ...l, bot, drive, gpuSup, slot } as State, c];
+      for (const c of CARDS) yield [{ ...OWNER, ...l, bot, drive, gpuSup, slot } as State, c];
 }
 
 // Each test walks every combination (×3 for the orange one): tens of seconds under coverage.
@@ -58,8 +58,8 @@ describe('invariants over every combination', { timeout: 120_000 }, () => {
     }
   });
   it('a tower cooler drawn past the glass: red with a ✗ line over the manual limit, orange with a ! line within it', () => {
-    for (const coolerH of [120, 161.7, 161.8, 162, 163, 164, 175]) {
-      const s = { ...DEFAULT, cooler: 'air', top: 'lw120', coolerH } as State, L = compat(s, GPUS[0]);
+    for (const coolerH of [120, 161.2, 161.3, 162, 163, 164, 175]) {
+      const s = { ...OWNER, cooler: 'air', top: 'lw120', coolerH } as State, L = compat(s, GPUS[0]);
       const red = partClashes(s, GPUS[0]).length > 0, orange = partWarns(s, GPUS[0]).length > 0;
       expect(red || orange).toBe(COOLER_IHS + coolerH > GLASS_Z);
       expect(red).toBe(coolerH > COOLER_MAX);

@@ -59,6 +59,7 @@ export const topSel = sel('topSel', TOP_OPTS.map((o) => [o, O(TOP_TXT[o])]), sta
 export const rearSel = sel('rearSel', REAR_OPTS.map((o) => [o, O(REAR_TXT[o])]), state.rear);
 export const botSel = sel('botSel', BOT_OPTS.map((o) => [o, O(BOT_TXT[o])]), state.bot);
 export const frontSel = sel('frontSel', [['lw140', O('oLW140F')], ['none', O('oNone')]], state.front);
+export const flowSel = sel('flowSel', [['std', O('flowStd')], ['rearIn', O('flowRear')]], state.airflow);
 export const frontHint = el('div', { class: 'sub' }, t('frontStock'));
 
 export const gpuSel = sel('gpuSel', GPUS.map((c) => [c.id, c.id === 'custom' ? t('custom') : c.name + ' · ' + nf(c.L) + '×' + nf(c.H) + '×' + nf(c.T)]), state.gpu);
@@ -84,7 +85,7 @@ export function buildPanel(): void {
   rows.coolClr = fld('fCoolClr', clrIn);
   rows.coolRaise = fld('fCoolRaise', raiseIn);
   rows.front = fld('fFront', frontSel);
-  byId('secCool').append(fld('fCooler', coolSel), rows.coolH, rows.coolFans, rows.coolCap, rows.coolClr, rows.coolRaise, fld('fRamH', ramIn), fld('fSet', setSel), fld('fTop', topSel), fld('fRear', rearSel), fld('fBot', botSel), rows.front, frontHint);
+  byId('secCool').append(fld('fCooler', coolSel), rows.coolH, rows.coolFans, rows.coolCap, rows.coolClr, rows.coolRaise, fld('fRamH', ramIn), fld('fSet', setSel), fld('fTop', topSel), fld('fRear', rearSel), fld('fBot', botSel), rows.front, frontHint, fld('fFlow', flowSel));
 
   const dims = el('div', { class: 'dims' });
   (['cL', 'cH', 'cT'] as const).forEach((k) => {
@@ -109,7 +110,7 @@ export function syncPanel(): void {
   const pairs: [HTMLSelectElement | HTMLInputElement, string | number][] = [
     [psuSel, state.psu], [lenSel, state.atxLen], [posSel, state.pos], [pfSel, state.psuFan], [coolSel, state.cooler],
     [coolH, state.cooler === 'air2' ? state.coolerH2 : state.coolerH], [fansSel, state.coolFans], [capSel, state.coolCap ? '1' : '0'], [raiseIn, state.coolRaise], [clrIn, state.coolClr], [ramIn, state.ramH],
-    [topSel, state.top], [rearSel, state.rear], [botSel, state.bot], [frontSel, state.front], [gpuSel, state.gpu], [slotSel, state.slot],
+    [topSel, state.top], [rearSel, state.rear], [botSel, state.bot], [frontSel, state.front], [flowSel, state.airflow], [gpuSel, state.gpu], [slotSel, state.slot],
     [supSel, state.gpuSup], [driveSel, state.drive], [caseSel, state.caseColor], [cIn.cL, state.cL], [cIn.cH, state.cH], [cIn.cT, state.cT],
   ];
   for (const [e, v] of pairs) e.value = String(v);
