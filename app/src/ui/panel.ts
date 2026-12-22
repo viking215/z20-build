@@ -45,6 +45,7 @@ export const posSel = sel('psuPos', ['P1', 'P2', 'P3', 'P4'].map((v) => [v, v]),
 export const pfSel = sel('psuFan', [['out', t('pfOutS')], ['in', t('pfInS')]], state.psuFan);
 
 export const coolSel = sel('coolSel', [['aio', O('coolAio')], ['air', O('coolAir')], ['air2', O('coolAir2')]], state.cooler);
+export const cpuSel = sel('cpuSel', [['amd', O('cpuAmd')], ['intel', O('cpuIntel')]], state.cpu);
 export const coolH = el('input', { id: 'coolH', type: 'number', min: '60', max: '200', step: '1', value: String(state.cooler === 'air2' ? state.coolerH2 : state.coolerH) });
 export const fansSel = sel('coolFans', [[1, O('cf1')], [2, O('cf2')]], state.coolFans);
 export const capSel = sel('coolCap', [['1', O('capOn')], ['0', O('capOff')]], state.coolCap ? '1' : '0');
@@ -71,7 +72,7 @@ export const caseSel = sel('caseSel', [['black', O('caseBlack')], ['orange', O('
 export const driveSel = sel('driveSel', [['none', O('drvNone')], ['ssdSide', O('drvSsdSide')], ['ssdBot', O('drvSsdBot')], ['hddStd', O('drvHddStd')], ['hddAdd', O('drvHddAdd')]], state.drive);
 
 /** Rows that show or hide with the choice. */
-export const rows = {} as Record<'len' | 'pos' | 'pf' | 'coolH' | 'coolFans' | 'coolCap' | 'coolClr' | 'coolRaise' | 'front', HTMLElement>;
+export const rows = {} as Record<'len' | 'pos' | 'pf' | 'cpu' | 'coolH' | 'coolFans' | 'coolCap' | 'coolClr' | 'coolRaise' | 'front', HTMLElement>;
 
 export function buildPanel(): void {
   rows.len = fld('len', lenSel);
@@ -79,13 +80,14 @@ export function buildPanel(): void {
   rows.pf = fld('fPfan', pfSel);
   byId('secPsu').append(fld('fMode', psuSel), rows.len, rows.pos, rows.pf);
 
+  rows.cpu = fld('fCpu', cpuSel);
   rows.coolH = fld('fCoolH', coolH);
   rows.coolFans = fld('fCoolFans', fansSel);
   rows.coolCap = fld('fCoolCap', capSel);
   rows.coolClr = fld('fCoolClr', clrIn);
   rows.coolRaise = fld('fCoolRaise', raiseIn);
   rows.front = fld('fFront', frontSel);
-  byId('secCool').append(fld('fCooler', coolSel), rows.coolH, rows.coolFans, rows.coolCap, rows.coolClr, rows.coolRaise, fld('fRamH', ramIn), fld('fSet', setSel), fld('fTop', topSel), fld('fRear', rearSel), fld('fBot', botSel), rows.front, frontHint, fld('fFlow', flowSel));
+  byId('secCool').append(fld('fCooler', coolSel), rows.cpu, rows.coolH, rows.coolFans, rows.coolCap, rows.coolClr, rows.coolRaise, fld('fRamH', ramIn), fld('fSet', setSel), fld('fTop', topSel), fld('fRear', rearSel), fld('fBot', botSel), rows.front, frontHint, fld('fFlow', flowSel));
 
   const dims = el('div', { class: 'dims' });
   (['cL', 'cH', 'cT'] as const).forEach((k) => {
@@ -108,7 +110,7 @@ export function fillStatic(): void {
 /** Put the state into the controls (after loading it from the address or a preset). */
 export function syncPanel(): void {
   const pairs: [HTMLSelectElement | HTMLInputElement, string | number][] = [
-    [psuSel, state.psu], [lenSel, state.atxLen], [posSel, state.pos], [pfSel, state.psuFan], [coolSel, state.cooler],
+    [psuSel, state.psu], [lenSel, state.atxLen], [posSel, state.pos], [pfSel, state.psuFan], [coolSel, state.cooler], [cpuSel, state.cpu],
     [coolH, state.cooler === 'air2' ? state.coolerH2 : state.coolerH], [fansSel, state.coolFans], [capSel, state.coolCap ? '1' : '0'], [raiseIn, state.coolRaise], [clrIn, state.coolClr], [ramIn, state.ramH],
     [topSel, state.top], [rearSel, state.rear], [botSel, state.bot], [frontSel, state.front], [flowSel, state.airflow], [gpuSel, state.gpu], [slotSel, state.slot],
     [supSel, state.gpuSup], [driveSel, state.drive], [caseSel, state.caseColor], [cIn.cL, state.cL], [cIn.cH, state.cH], [cIn.cT, state.cT],

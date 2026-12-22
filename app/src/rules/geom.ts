@@ -302,8 +302,8 @@ export const SUP_MIN = { std: 23.5, low: 8.5 } as const;
 /** Inner face of the glass, mm (rules/wall.ts). */
 export { GLASS_Z };
 const GLASS: Box = { x0: 0, x1: 370, y0: 0, y1: 295, z0: GLASS_Z, z1: 300 };
-/** Air cooler limit for AMD (manual p. 2; 164 mm for Intel). The build has a Ryzen. */
-export const COOLER_MAX = 163;
+/** Air cooler limit by platform, mm (manual p. 2 and the maker's spec: AMD 163, Intel 164). The build has a Ryzen. */
+export const COOLER_MAX = { amd: 163, intel: 164 } as const;
 /** Top of the CPU lid, mm from the mesh panel (the pump's bottom face). */
 export const COOLER_IHS = 21.8;
 /** Room from the CPU lid to the glass in the model: 161.2, 1.8 short of the manual's 163 (board, socket and glass
@@ -444,7 +444,7 @@ export function partHits(s: State, c: CardDims): { k: Hit; o: Box }[] {
   if (s.cooler !== 'aio') {
     // A tower cooler drawn past the glass's inner face: over the manual's limit it hits the glass; within it only the
     // model's room (GLASS_ROOM, 1.3 short of the manual) is too small.
-    const k: Hit = coolTop(s) > COOLER_MAX ? 'coolGlass' : 'coolModel';
+    const k: Hit = coolTop(s) > COOLER_MAX[s.cpu] ? 'coolGlass' : 'coolModel';
     if (s.cooler === 'air') add(k, coolerBox(s.coolerH), GLASS);
     else {
       // Dual tower: every part at the glass; the front fan over A2 / B2 (rear fan, top fans, card, bay web and the PSUs

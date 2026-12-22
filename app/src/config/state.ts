@@ -20,6 +20,8 @@ export type Drive = 'none' | 'ssdSide' | 'ssdBot' | 'hddStd' | 'hddAdd';
 export type GpuSup = 'none' | 'std' | 'low';
 /** Colour version of the case (core/world.ts SCHEMES). */
 export type CaseColor = 'black' | 'orange' | 'pink';
+/** CPU platform: sets the tower cooler limit (manual p. 2: AMD 163, Intel 164). */
+export type Cpu = 'amd' | 'intel';
 export type Slot = 1 | 2;
 
 export interface State {
@@ -31,6 +33,8 @@ export interface State {
   /** Stock mounts: does the PSU fan take air from outside the case or from inside. */
   psuFan: PsuFanSide;
   cooler: Cooler;
+  /** CPU platform (rules/geom.ts COOLER_MAX). */
+  cpu: Cpu;
   /** Tower cooler height, mm (from the CPU). */
   coolerH: number;
   /** Dual tower height, mm (from the CPU; pipe ends included). */
@@ -68,6 +72,7 @@ export const DEFAULT: State = {
   pos: 'P3',
   psuFan: 'out',
   cooler: 'aio',
+  cpu: 'amd', // the owner's Ryzen
   coolerH: 155,
   coolerH2: 155,
   coolFans: 2,
@@ -166,6 +171,7 @@ export const CHOICES: Partial<Record<keyof State, readonly (string | number)[]>>
   pos: ['P1', 'P2', 'P3', 'P4'],
   psuFan: ['out', 'in'],
   cooler: ['aio', 'air', 'air2'],
+  cpu: ['amd', 'intel'],
   coolFans: [1, 2],
   top: ['zb240', 'lw120', 'lw140', 'none'],
   rear: ['zb120', 'lw120', 'f92', 'none'],

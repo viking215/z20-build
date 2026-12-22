@@ -105,6 +105,7 @@ bind(P.lenSel, 'atxLen', Number);
 bind(P.posSel, 'pos', str);
 bind(P.pfSel, 'psuFan', str);
 bind(P.flowSel, 'airflow', str);
+bind(P.cpuSel, 'cpu', str);
 bind(P.coolSel, 'cooler', (v) => {
   // The 240 AIO takes 120 fans only (manual p. 13).
   state.top = normalize({ ...state, cooler: v as State['cooler'] }).top;

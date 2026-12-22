@@ -55,7 +55,7 @@ built from the sources in [`app/`](app/). The side panel lets you:
 - pick the **PSU layout**: the stock mounts from the manual (ATX or SFX upright on the bracket in positions P1 to P4,
   SFX on its side), or two floor layouts of its own, **A** with the modular sockets facing the glass
   or **B** facing the mesh (the example build uses **A**);
-- pick the **CPU cooler**: 240 AIO on top, a tower or a dual tower, with cooler and RAM height;
+- pick the **CPU cooler**: 240 AIO on top, a tower or a dual tower, with cooler and RAM height; for a tower, the platform (AMD 163 mm / Intel 164 mm limit, manual p. 2);
 - pick the **fans** slot by slot (top, rear, bottom, front), or one of two sets: **Jonsbo ZB** or **be quiet! Light Wings**;
 - pick the **graphics card** from the list or type in your own length, height and thickness, then choose the slot and the support bracket;
 - add a **2.5″ or 3.5″ drive** in one of the manual's mounts;

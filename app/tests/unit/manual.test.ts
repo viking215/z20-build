@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TABLE, LENS, tableLim, topRow, rowGuess, inTable, okPos, botAllowed, compat, COOLER_MAX } from '../../src/rules/manual';
+import { partHits } from '../../src/rules/geom';
 import { OWNER, type State, type Drive, type BotFan } from '../../src/config/state';
 
 const S = (o: Partial<State> = {}): State => ({ ...OWNER, ...o });
@@ -81,12 +82,23 @@ describe('compatibility lines', () => {
   it('air cooler height and the row guess', () => {
     expect(keys(S({ cooler: 'air', coolerH: 161.2 }))).toContain('cCoolOk');
     // Within the manual's limit but past the model's room to the glass (161.2): a warning with the reason, no ✗.
-    const L = compat(S({ cooler: 'air', coolerH: COOLER_MAX }), { L: 242, H: 112, T: 40 });
-    expect(L.find((l) => l.k === 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: 163, room: 161.2, g: 1.8 } });
+    const L = compat(S({ cooler: 'air', coolerH: COOLER_MAX.amd }), { L: 242, H: 112, T: 40 });
+    expect(L.find((l) => l.k === 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: 163, cpu: 'AMD', room: 161.2, g: 1.8 } });
     expect(L.some((l) => l.lvl === 'bad')).toBe(false);
-    expect(keys(S({ cooler: 'air', coolerH: COOLER_MAX + 1 }))).toContain('cCoolBad');
-    expect(keys(S({ cooler: 'air', coolerH: COOLER_MAX + 1 }))).not.toContain('cCoolModel');
+    expect(keys(S({ cooler: 'air', coolerH: COOLER_MAX.amd + 1 }))).toContain('cCoolBad');
+    expect(keys(S({ cooler: 'air', coolerH: COOLER_MAX.amd + 1 }))).not.toContain('cCoolModel');
     expect(keys(S({ cooler: 'air', top: 'none' }))).toContain('cRowGuess');
+  });
+  it('the cooler limit follows the platform: AMD 163, Intel 164 (manual p. 2)', () => {
+    const line = (o: Partial<State>) => compat(S({ cooler: 'air', ...o }), { L: 242, H: 112, T: 40 }).find((l) => l.k.startsWith('cCool'));
+    expect(line({ coolerH: 164 })).toMatchObject({ lvl: 'bad', k: 'cCoolBad', p: { max: 163, cpu: 'AMD' } });
+    expect(line({ coolerH: 164, cpu: 'intel' })).toMatchObject({ lvl: 'warn', k: 'cCoolModel', p: { max: 164, cpu: 'Intel' } });
+    expect(line({ coolerH: 165, cpu: 'intel' })).toMatchObject({ lvl: 'bad', k: 'cCoolBad', p: { max: 164, cpu: 'Intel' } });
+    expect(line({ coolerH: 155, cpu: 'intel' })).toEqual({ lvl: 'ok', k: 'cCoolOk', p: { h: 155, max: 164, cpu: 'Intel' } });
+    // The same for the dual tower, and the red zone agrees.
+    expect(line({ cooler: 'air2', coolerH2: 164, cpu: 'intel' })?.k).toBe('cCoolModel');
+    expect(partHits(S({ cooler: 'air', coolerH: 164, cpu: 'intel' }), { L: 242, H: 112, T: 40 }).some((h) => h.k === 'coolGlass')).toBe(false);
+    expect(partHits(S({ cooler: 'air', coolerH: 164 }), { L: 242, H: 112, T: 40 }).some((h) => h.k === 'coolGlass')).toBe(true);
   });
   it('rear filter', () => {
     expect(keys(S({ rear: 'none' }))).toContain('cRearNone');

@@ -62,7 +62,7 @@ describe('invariants over every combination', { timeout: 120_000 }, () => {
       const s = { ...OWNER, cooler: 'air', top: 'lw120', coolerH } as State, L = compat(s, GPUS[0]);
       const red = partClashes(s, GPUS[0]).length > 0, orange = partWarns(s, GPUS[0]).length > 0;
       expect(red || orange).toBe(COOLER_IHS + coolerH > GLASS_Z);
-      expect(red).toBe(coolerH > COOLER_MAX);
+      expect(red).toBe(coolerH > COOLER_MAX.amd);
       expect(red).toBe(L.some((l) => l.k === 'cCoolBad' && l.lvl === 'bad'));
       expect(orange).toBe(L.some((l) => l.k === 'cCoolModel' && l.lvl === 'warn'));
     }

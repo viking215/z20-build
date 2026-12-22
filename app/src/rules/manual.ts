@@ -8,6 +8,8 @@ import { topFanBox, aioLayout, ROWS_SHIFT } from './topMount';
 import { inletCover, INLET_TOL } from './psuMount';
 
 export { COOLER_MAX };
+/** Platform name in the cooler lines (the same in both languages). */
+export const CPU_NAME = { amd: 'AMD', intel: 'Intel' } as const;
 
 /** A line of a check: level, text key, placeholders (a {k} value is a key to translate). */
 export type Lvl = 'ok' | 'warn' | 'bad' | 'info';
@@ -96,8 +98,8 @@ export function compat(s: State, card: CardDims): Line[] {
   if (s.cooler !== 'aio') {
     // Overall top (a raised front fan included): over the manual's limit, or within it but drawn into the glass (the
     // model's room is 1.3 short of the manual's: a warning, not a fault).
-    const h = coolTop(s), p = { h, max: COOLER_MAX };
-    if (h > COOLER_MAX) L.push({ lvl: 'bad', k: 'cCoolBad', p });
+    const max = COOLER_MAX[s.cpu], h = coolTop(s), p = { h, max, cpu: CPU_NAME[s.cpu] };
+    if (h > max) L.push({ lvl: 'bad', k: 'cCoolBad', p });
     else if (hit.coolModel) L.push({ lvl: 'warn', k: 'cCoolModel', p: { ...p, room: GLASS_ROOM, g: hit.coolModel } });
     else L.push({ lvl: 'ok', k: 'cCoolOk', p });
   }

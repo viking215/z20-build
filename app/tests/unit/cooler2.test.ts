@@ -60,7 +60,7 @@ describe('dual tower boxes (PA120 SE blueprint)', () => {
     const lo = dualBoxes(S({ coolerH2: DUAL.hMin, coolFans: 1 }));
     expect([lo.clr, lo.top, lo.mid.z1]).toEqual([29.6, DUAL.hMin, COOLER_IHS + DUAL.hMin]);
     expect(keys(S({ coolerH2: DUAL.hMin }))).not.toContain('cCoolUp');
-    expect(line(S({ coolerH2: DUAL.hMin }), 'cCoolOk')?.p).toEqual({ h: DUAL.hMin, max: COOLER_MAX });
+    expect(line(S({ coolerH2: DUAL.hMin }), 'cCoolOk')?.p).toEqual({ h: DUAL.hMin, max: COOLER_MAX.amd, cpu: 'AMD' });
   });
   it('one fan: no front fan, the raise is ignored', () => {
     const d = dualBoxes(S({ coolFans: 1, coolRaise: 10 }));
@@ -137,7 +137,7 @@ describe('dual tower red zones', () => {
     // Covers (or pipe ends) first.
     expect(kinds(S({ coolerH2: 161.3, coolRaise: 5 }))).toEqual(['coolModel', 'coolModel']);
     expect(kinds(S({ coolerH2: 161.3, coolRaise: 5, coolCap: false }))).toEqual(['coolModel', 'coolModel']);
-    expect(line(S({ coolerH2: 163, coolRaise: 5 }), 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: COOLER_MAX, room: GLASS_ROOM, g: 1.8 } });
+    expect(line(S({ coolerH2: 163, coolRaise: 5 }), 'cCoolModel')).toEqual({ lvl: 'warn', k: 'cCoolModel', p: { h: 163, max: COOLER_MAX.amd, cpu: 'AMD', room: GLASS_ROOM, g: 1.8 } });
     expect(partClashes(S({ coolerH2: 163, coolRaise: 5 }), GPUS[0])).toEqual([]);
     expect(partWarns(S({ coolerH2: 163, coolRaise: 5 }), GPUS[0])).toHaveLength(2);
     expect(compat(S({ coolerH2: 163, coolRaise: 5 }), GPUS[0]).some((l) => l.lvl === 'bad')).toBe(false);
@@ -151,7 +151,7 @@ describe('dual tower red zones', () => {
     expect(keys(S({ coolClr: 39.6, coolRaise: 13 }))).toContain('cCoolBad');
     expect(line(S({ coolClr: 39.6, coolRaise: 13 }), 'cCoolUp')?.p).toEqual({ h: 168, h0: 155 });
     expect(keys(S())).toContain('cCool2Src');
-    expect(line(S({ coolRaise: 5 }), 'cCoolOk')?.p).toEqual({ h: 155.4, max: COOLER_MAX });
+    expect(line(S({ coolRaise: 5 }), 'cCoolOk')?.p).toEqual({ h: 155.4, max: COOLER_MAX.amd, cpu: 'AMD' });
   });
   it('a red zone exactly when there is a ✗ line, orange exactly with a ! line; fans within the height unless raised; advice that works', () => {
     for (const coolerH2 of HS) for (const coolRaise of RS) for (const coolFans of [1, 2] as const) for (const coolClr of CS) for (const ramH of MS) for (const coolCap of [true, false]) {
@@ -255,6 +255,8 @@ describe('dual tower in the state, wiring and manual rows', () => {
     expect(stateFromHash(h({ cooler: 'air3', coolFans: 3 }))).toEqual({});
     expect(stateFromHash(h({ coolCap: false }))).toEqual({ coolCap: false });
     expect(stateFromHash(h({ coolCap: 'no' }))).toEqual({});
+    expect(stateFromHash(h({ cpu: 'intel' }))).toEqual({ cpu: 'intel' });
+    expect(stateFromHash(h({ cpu: 'arm' }))).toEqual({});
   });
   it('air modes', () => {
     expect([isAir({ cooler: 'aio' }), isAir({ cooler: 'air' }), isAir({ cooler: 'air2' })]).toEqual([false, true, true]);

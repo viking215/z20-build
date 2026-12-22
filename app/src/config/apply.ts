@@ -121,6 +121,7 @@ function applyCooler(): void {
   setRamH(state.ramH);
   // One height field for the tower in use (the single and the dual tower keep their own heights).
   rows.coolH.style.display = air ? '' : 'none';
+  rows.cpu.style.display = air ? '' : 'none'; // the platform only sets the tower cooler's limit
   coolH.min = String(c === 'air2' ? DUAL.hMin : 60);
   if (document.activeElement !== coolH) coolH.value = String(c === 'air2' ? state.coolerH2 : state.coolerH);
   rows.coolFans.style.display = c === 'air2' ? '' : 'none';
